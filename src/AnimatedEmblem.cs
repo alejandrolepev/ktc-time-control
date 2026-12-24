@@ -18,8 +18,8 @@ namespace KtcTimeControl
             {
                 case ThemeName.Shogun: Shogun(theme, stage, phase); break;
                 case ThemeName.DeadLands: DeadLands(theme, stage, phase); break;
-                case ThemeName.NorseLands: NorseLands(theme, stage, phase); break;
-                case ThemeName.CallOfOlympus: CallOfOlympus(theme, stage, phase, time); break;
+                case ThemeName.NorseLands: NorseLands(theme, stage, phase, time); break;
+                case ThemeName.CallOfOlympus: CallOfOlympus(theme, stage, phase); break;
                 case ThemeName.PharaohLands: PharaohLands(theme, stage, intensity, phase); break;
                 default: Base(theme, stage, phase); break;
             }
@@ -115,30 +115,8 @@ namespace KtcTimeControl
             }
         }
 
-        private void NorseLands(Theme theme, int stage, float phase)
+        private void NorseLands(Theme theme, int stage, float phase, float time)
         {
-            if (stage >= 3)
-            {
-                for (int x = 0; x < Size; x++)
-                {
-                    int edge = 6 + Mathf.RoundToInt(Mathf.Sin(x * 0.5f + phase * 0.7f) * 2.5f);
-                    for (int y = 0; y <= edge; y++)
-                    {
-                        Color aurora = Color.Lerp(new Color(0.35f, 0.95f, 0.6f), new Color(0.6f, 0.45f, 1f), 1f - y / 8f);
-                        Plot(x, y, WithAlpha(aurora, 0.85f * (y + 1f) / (edge + 1f) * Mathf.Sin((x + 0.5f) / Size * Mathf.PI)));
-                    }
-                }
-            }
-            int gusts = new[] { 0, 2, 4, 6 }[stage];
-            for (int i = 0; i < gusts; i++)
-            {
-                int start = (int)(Fraction(Noise(i) + phase * (0.25f + Noise(i + 20) * 0.15f)) * 30f) - 5;
-                int y = 1 + (int)(Noise(i + 5) * 13f);
-                for (int x = 0; x < 3 + stage; x++)
-                {
-                    Plot(start + x, y, WithAlpha(theme.Text, 0.5f));
-                }
-            }
             float sway = Mathf.Sin(phase * 2f);
             string[] rows = theme.Emblem;
             for (int y = 0; y < rows.Length; y++)
@@ -149,19 +127,28 @@ namespace KtcTimeControl
                     PlotCell(theme, rows[y][x], x + Margin, y + Margin + Mathf.RoundToInt(sway * 0.6f + tilt));
                 }
             }
+            if (stage >= 2) Electrify(stage, time);
+            int gusts = stage * 2;
+            for (int i = 0; i < gusts; i++)
+            {
+                int start = (int)(Fraction(Noise(i) + phase * (0.25f + Noise(i + 20) * 0.15f)) * 30f) - 5;
+                int y = 1 + (int)(Noise(i + 5) * 13f);
+                for (int x = 0; x < 3 + stage; x++)
+                {
+                    Plot(start + x, y, WithAlpha(theme.Text, 0.5f));
+                }
+            }
             int offset = (int)(phase * 6f);
             for (int x = 0; x < Size; x++)
             {
                 bool crest = (x + offset) % 6 < 3;
                 Plot(x, crest ? 17 : 18, theme.FillEnd);
                 Plot(x, crest ? 18 : 19, theme.FillStart);
-                if (stage >= 2 && (x + offset) % 6 == 1) Plot(x, 16, theme.Text);
             }
         }
 
-        private void CallOfOlympus(Theme theme, int stage, float phase, float time)
+        private void CallOfOlympus(Theme theme, int stage, float phase)
         {
-            bool flash = Fraction(time * 1.2f) < 0.35f;
             if (stage >= 3)
             {
                 Rays(Center, 8, 8f, 13f, 10, phase * 0.15f, WithAlpha(theme.Accent, 0.7f));
@@ -183,21 +170,54 @@ namespace KtcTimeControl
                     for (int y = 17; y < 20; y++) Plot(x, y, theme.FillStart);
                 }
             }
-            if (stage >= 2 && flash)
+            for (int i = 0; stage >= 2 && i < stage * 2; i++)
             {
-                Lightning(theme, 5 + (int)(time * 1.2f) % 3 * 5, 7);
-                if (stage >= 3) Lightning(theme, 15 - (int)(time * 1.2f) % 3 * 5, 10);
+                float glow = 0.5f + 0.5f * Mathf.Sin(phase * 2f + i * 1.7f);
+                int x = 2 + (int)(Noise(i + 3) * 17f);
+                int y = (int)(Noise(i + 13) * 5f);
+                Plot(x, y, WithAlpha(Color.white, 0.4f + 0.6f * glow));
+                Plot(x + 1, y, WithAlpha(theme.Accent, glow));
+                Plot(x - 1, y, WithAlpha(theme.Accent, glow));
             }
         }
 
-        private void Lightning(Theme theme, int x, int height)
+        private void Electrify(int stage, float time)
         {
-            int[] zigzag = { 0, 1, 1, 0, -1, -1, 0, 1, 1, 0 };
-            for (int y = 0; y < height; y++)
+            bool[] ship = new bool[_pixels.Length];
+            for (int i = 0; i < ship.Length; i++) ship[i] = _pixels[i].a > 0.6f;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(time * 6f);
+            Color glow = new Color(0.45f, 0.85f, 1f, stage >= 3 ? 0.45f + 0.35f * pulse : 0.2f + 0.2f * pulse);
+            for (int y = 0; y < Size; y++)
             {
-                Plot(x + zigzag[y], y, Color.white);
-                Plot(x + zigzag[y] + 1, y, theme.Accent);
+                for (int x = 0; x < Size; x++)
+                {
+                    if (!IsShip(ship, x, y) && (IsShip(ship, x - 1, y) || IsShip(ship, x + 1, y) || IsShip(ship, x, y - 1) || IsShip(ship, x, y + 1)))
+                    {
+                        Plot(x, y, glow);
+                    }
+                }
             }
+
+            int arcs = stage >= 3 ? 4 : 2;
+            int length = stage >= 3 ? 8 : 6;
+            for (int i = 0; i < arcs; i++)
+            {
+                int seed = (int)(time * 8f + i * 0.4f) * 31 + i * 97;
+                int x = 4 + (int)(Noise(seed) * 13f);
+                int y = 3 + (int)(Noise(seed + 1) * 13f);
+                int side = Noise(seed + 2) > 0.5f ? 1 : -1;
+                for (int step = 0; step < length; step++)
+                {
+                    Plot(x, y, step % 3 == 2 ? new Color(0.45f, 0.85f, 1f) : Color.white);
+                    if (Noise(seed + step * 7 + 3) > 0.4f) x += side;
+                    y += Noise(seed + step * 5 + 4) > 0.45f ? 1 : -1;
+                }
+            }
+        }
+
+        private static bool IsShip(bool[] ship, int x, int y)
+        {
+            return x >= 0 && y >= 0 && x < Size && y < Size && ship[(Size - 1 - y) * Size + x];
         }
 
         private void PharaohLands(Theme theme, int stage, float intensity, float phase)

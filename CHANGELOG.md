@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+- The bar is now a scroll made of a different material for each campaign, always the same size.
+- Each scroll changes with speed: vines and gold, Japanese proverbs about time, blood, a storm with Thor's hammer flying across, constellations, or a sandstorm.
+
 ## 0.6.0
 - Each design now changes in four stages as time speeds up.
 - Added the `Animated` setting to keep the still design.

@@ -6,14 +6,21 @@ namespace KtcTimeControl
 {
     public class SpeedBar
     {
-        private const float PanelWidth = 470f;
-        private const float PanelHeight = 84f;
-        private const float BottomMargin = 34f;
+        private const float PanelWidth = 520f;
+        private const float PanelHeight = 104f;
+        private const float BottomMargin = 24f;
         private const float SecondsPerDay = 240f;
 
         private readonly Dictionary<Theme, Texture2D> _emblems = new Dictionary<Theme, Texture2D>();
         private readonly Dictionary<Theme, Texture2D> _patterns = new Dictionary<Theme, Texture2D>();
         private readonly Dictionary<Theme, Texture2D> _gradients = new Dictionary<Theme, Texture2D>();
+        private static readonly string[] Proverbs =
+        {
+            "光陰矢の如し", "時は金なり", "歳月人を待たず", "一日千秋",
+            "石の上にも三年", "十年一昔", "明日は明日の風が吹く", "待てば海路の日和あり"
+        };
+
+        private readonly Parchment _parchment = new Parchment();
         private readonly AnimatedEmblem _animatedEmblem = new AnimatedEmblem();
         private float _phase;
         private float _distance;
@@ -21,6 +28,7 @@ namespace KtcTimeControl
         private int _lastFrame;
         private GUIStyle _valueStyle;
         private GUIStyle _detailStyle;
+        private GUIStyle _brushStyle;
 
         private readonly Dictionary<string, Font> _fonts = new Dictionary<string, Font>();
 
@@ -36,8 +44,8 @@ namespace KtcTimeControl
         {
             float scale = Scale();
             Rect panel = Panel();
-            float left = 84f * scale;
-            return new Rect(panel.x + left, panel.y + 49f * scale, panel.width - left - 24f * scale, 10f * scale);
+            float left = 114f * scale;
+            return new Rect(panel.x + left, panel.y + 57f * scale, panel.width - left - 38f * scale, 10f * scale);
         }
 
         private static float Scale()
@@ -53,31 +61,42 @@ namespace KtcTimeControl
             Rect track = Track();
             float range = Mathf.Max(0.01f, maximum - minimum);
             bool turbo = target > maximum;
-            float radius = theme.Radius * scale;
             float intensity = animated ? Mathf.Clamp01((applied - minimum) / range) : 0f;
             bool overdrive = animated && applied > maximum + 0.5f;
             int stage = Stage(applied, minimum, maximum);
             if (animated) Advance(intensity, overdrive);
 
-            DrawShape(new Rect(panel.x, panel.y + 4f * scale, panel.width, panel.height), new Color(0f, 0f, 0f, 0.3f), radius, alpha);
-            if (overdrive)
+            float level = intensity + (overdrive ? 0.35f * Mathf.Clamp01((applied - maximum) / maximum) : 0f);
+            Texture2D sheet = _parchment.Sheet(name, theme);
+            DrawImage(new Rect(panel.x, panel.y + 5f * scale, panel.width, panel.height), sheet, Color.black, 0.35f * alpha);
+            DrawImage(panel, sheet, Color.white, alpha);
+            if (animated)
             {
-                float glow = (5f + 2f * Mathf.Sin(_time * 4f)) * scale;
-                DrawShape(new Rect(panel.x - glow, panel.y - glow, panel.width + 2f * glow, panel.height + 2f * glow), WithAlpha(theme.Accent, 0.3f), radius + glow, alpha);
+                DrawImage(panel, _parchment.Effects(name, theme, level, stage, _phase, _time), Color.white, alpha);
+                if (name == ThemeName.Shogun)
+                {
+                    PrepareStyles(scale, language);
+                    float valueWidth = _valueStyle.CalcSize(new GUIContent(FormatSpeed(target))).x;
+                    float detailWidth = _detailStyle.CalcSize(new GUIContent(language.DayLength(SecondsPerDay / target))).x;
+                    DrawProverbs(theme, panel, track, scale, level, stage, valueWidth, detailWidth, alpha);
+                }
             }
-            DrawShape(panel, theme.Background, radius, alpha);
-            if (animated) DrawStreaks(theme, panel, track, scale, intensity, overdrive, alpha);
-            DrawShape(panel, WithAlpha(theme.Accent, overdrive ? 1f : 0.45f + 0.4f * intensity), radius, alpha, Mathf.Max(1f, Mathf.Round((1.5f + intensity) * scale)));
 
             float pixel = Mathf.Max(1f, Mathf.Round(3f * scale));
             Texture2D emblem = animated ? _animatedEmblem.Render(name, theme, stage, intensity, _phase, _time) : Emblem(theme);
             float side = emblem.width * pixel;
-            Rect emblemArea = new Rect(Mathf.Round(panel.x + 42f * scale - side / 2f), Mathf.Round(panel.y + (panel.height - side) / 2f), side, side);
-            DrawImage(emblemArea, emblem, Color.white, alpha);
+            float frame = Mathf.Round(70f * scale);
+            Rect medallion = new Rect(Mathf.Round(panel.x + 28f * scale), Mathf.Round(panel.center.y - frame / 2f), frame, frame);
+            float corner = Mathf.Min(theme.Radius, 8f) * scale;
+            DrawShape(medallion, WithAlpha(theme.Background, 0.96f), corner, alpha);
+            DrawShape(medallion, theme.RollerTip, corner, alpha, Mathf.Max(1f, Mathf.Round(2f * scale)));
+            DrawImage(new Rect(Mathf.Round(medallion.center.x - side / 2f), Mathf.Round(medallion.center.y - side / 2f), side, side), emblem, Color.white, alpha);
 
             float appliedProgress = Mathf.Clamp01((applied - minimum) / range);
             float targetProgress = Mathf.Clamp01((target - minimum) / range);
             float trackRadius = theme.Radius > 0f ? track.height / 2f : 0f;
+            float rim = Mathf.Max(1f, Mathf.Round(2f * scale));
+            DrawShape(new Rect(track.x - rim, track.y - rim, track.width + 2f * rim, track.height + 2f * rim), WithAlpha(theme.Background, 0.9f), theme.Radius > 0f ? track.height / 2f + rim : 0f, alpha);
             DrawShape(track, theme.Track, trackRadius, alpha);
             if (appliedProgress > 0f)
             {
@@ -101,15 +120,17 @@ namespace KtcTimeControl
             float knob = 20f * scale;
             Rect cursor = new Rect(track.x + track.width * targetProgress - knob / 2f, track.center.y - knob / 2f, knob, knob);
             float knobRadius = Mathf.Min(knob / 2f, theme.Radius * 0.8f * scale);
+            DrawShape(new Rect(cursor.x - rim, cursor.y - rim, knob + 2f * rim, knob + 2f * rim), WithAlpha(theme.Background, 0.9f), knobRadius + rim, alpha);
             DrawShape(cursor, theme.Text, knobRadius, alpha);
             float inset = 5f * scale;
             DrawShape(new Rect(cursor.x + inset, cursor.y + inset, knob - 2f * inset, knob - 2f * inset), turbo ? theme.Accent : theme.FillStart, Mathf.Max(0f, knobRadius - inset), alpha);
 
             PrepareStyles(scale, language);
-            Rect line = new Rect(track.x, panel.y + 7f * scale, track.width, 36f * scale);
-            string value = target.ToString("0.#", CultureInfo.InvariantCulture) + "x";
-            Text(line, value, _valueStyle, turbo ? theme.Accent : theme.Text, alpha);
-            Text(line, language.DayLength(SecondsPerDay / target), _detailStyle, WithAlpha(theme.Text, 0.75f), alpha);
+            Rect line = new Rect(track.x, panel.y + 13f * scale, track.width, 36f * scale);
+            InkText(line, FormatSpeed(target), _valueStyle, turbo ? theme.Hot : theme.Ink, theme.Paper, scale, alpha);
+            InkText(line, language.DayLength(SecondsPerDay / target), _detailStyle, theme.Ink, theme.Paper, scale, alpha);
+
+            if (animated && name == ThemeName.Shogun) return;
 
             Texture2D pattern = Pattern(theme);
             float patternPixel = Mathf.Max(1f, Mathf.Round(2f * scale));
@@ -117,9 +138,9 @@ namespace KtcTimeControl
             float tile = pattern.width * patternPixel;
             float stripWidth = Mathf.Round(track.width);
             float repeats = stripWidth / tile;
-            Rect strip = new Rect(Mathf.Round(track.x), Mathf.Round(panel.yMax - 5f * scale - patternHeight), stripWidth, patternHeight);
+            Rect strip = new Rect(Mathf.Round(track.x), Mathf.Round(panel.y + 77f * scale), stripWidth, patternHeight);
             Color previous = GUI.color;
-            GUI.color = WithAlpha(theme.Accent, 0.6f * alpha);
+            GUI.color = WithAlpha(theme.Ink, 0.5f * alpha);
             GUI.DrawTextureWithTexCoords(strip, pattern, new Rect(-_distance * 0.25f * scale / tile, 0f, repeats, 1f));
             GUI.color = previous;
         }
@@ -141,22 +162,57 @@ namespace KtcTimeControl
             _distance += delta * (overdrive ? 700f : Mathf.Lerp(20f, 320f, intensity));
         }
 
-        private void DrawStreaks(Theme theme, Rect panel, Rect track, float scale, float intensity, bool overdrive, float alpha)
+        private void DrawProverbs(Theme theme, Rect panel, Rect track, float scale, float level, int stage, float valueWidth, float detailWidth, float alpha)
         {
-            int count = overdrive ? 30 : Mathf.RoundToInt(18f * intensity);
-            float length = (overdrive ? 48f : Mathf.Lerp(3f, 22f, intensity)) * scale;
-            float thickness = Mathf.Max(1f, Mathf.Round(2f * scale));
-            float width = panel.xMax - track.x - 6f * scale;
-            float height = panel.height - 12f * scale;
-            for (int i = 0; i < count; i++)
+            const float ColumnSpacing = 27f;
+            const float Character = 14.5f;
+            const int RowsAbove = 3;
+            const int Rows = 5;
+            _brushStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset() };
+            _brushStyle.font = FindFont("NotoSansJP-Medium");
+            _brushStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(14f * scale));
+
+            int total = 0;
+            foreach (string proverb in Proverbs) total += proverb.Length;
+            float written = Mathf.Clamp01(level) * total;
+            int column = 0;
+            int position = 0;
+            for (int p = 0; p < Proverbs.Length; p++)
             {
-                float progress = AnimatedEmblem.Fraction(AnimatedEmblem.Noise(i) + _distance * scale * (0.6f + AnimatedEmblem.Noise(i + 60) * 0.8f) / width);
-                float elevation = AnimatedEmblem.Fraction(AnimatedEmblem.Noise(i + 120) + progress * theme.Drift);
-                Rect area = new Rect(track.x + progress * (width - length), Mathf.Round(panel.y + 6f * scale + elevation * height), length, thickness);
-                Color color = i % 3 == 0 ? theme.Accent : theme.FillEnd;
-                float opacity = area.y < panel.y + 42f * scale ? 0.1f : overdrive ? 0.45f : 0.3f;
-                DrawShape(area, WithAlpha(color, opacity * Mathf.Sin(progress * Mathf.PI)), 0f, alpha);
+                string proverb = Proverbs[p];
+                for (int i = 0; i < proverb.Length; i++, position++)
+                {
+                    float stroke = Mathf.Clamp01(written - position);
+                    if (stroke <= 0f) return;
+                    int row = i % Rows;
+                    float x = track.xMax - (7f + (column + i / Rows) * ColumnSpacing) * scale;
+                    float y = panel.y + (row < RowsAbove ? 10f + row * Character : 67.5f + (row - RowsAbove) * 13f) * scale;
+                    bool behindText = row < RowsAbove && (x > track.xMax - detailWidth - 8f * scale || x < track.x + valueWidth + 8f * scale);
+                    float wave = stage >= 3 ? 0.14f * Mathf.Sin(_time * 3f - position * 0.35f) : 0f;
+                    float strength = (stage >= 3 ? 0.66f : 0.5f) + wave;
+                    Color ink = stage >= 3 && p % 2 == 1 ? theme.Hot : theme.Ink;
+                    Text(new Rect(x - Character * scale / 2f, y, Character * scale, Character * scale), proverb[i].ToString(), _brushStyle, WithAlpha(ink, stroke * strength * (behindText ? 0.45f : 1f)), alpha);
+                }
+                column += (proverb.Length + Rows - 1) / Rows;
             }
+        }
+
+        private static string FormatSpeed(float speed)
+        {
+            return speed.ToString("0.#", CultureInfo.InvariantCulture) + "x";
+        }
+
+        private static void InkText(Rect area, string text, GUIStyle style, Color ink, Color paper, float scale, float alpha)
+        {
+            float offset = Mathf.Max(1f, Mathf.Round(2f * scale));
+            for (int y = -1; y <= 1; y++)
+            {
+                for (int x = -1; x <= 1; x++)
+                {
+                    if (x != 0 || y != 0) Text(new Rect(area.x + x * offset, area.y + y * offset, area.width, area.height), text, style, WithAlpha(paper, 0.8f), alpha);
+                }
+            }
+            Text(area, text, style, ink, alpha);
         }
 
         private void DrawGlints(Theme theme, Rect filled, float scale, float intensity, float alpha)
@@ -271,6 +327,7 @@ namespace KtcTimeControl
         public void Release()
         {
             _animatedEmblem.Release();
+            _parchment.Release();
             foreach (Dictionary<Theme, Texture2D> group in new[] { _emblems, _patterns, _gradients })
             {
                 foreach (Texture2D texture in group.Values)

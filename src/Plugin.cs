@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace KtcTimeControl
 {
-    [BepInPlugin("alejandrolepev.ktctimecontrol", "KTC Time Control", "0.6.0")]
+    [BepInPlugin("alejandrolepev.ktctimecontrol", "KTC Time Control", "0.7.0")]
     public class Plugin : BaseUnityPlugin
     {
         private const float Minimum = 1f;

@@ -1,6 +1,6 @@
 # KTC Time Control
 
-Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra jump to 24x. A small on-screen bar shows the current speed and how long a day takes, with a different design for each campaign.
+Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra jump to 24x. A small on-screen scroll shows the current speed and how long a day takes, with a different design for each campaign.
 
 ![In game](nexus/images/norse-lands-24x.png)
 
@@ -8,8 +8,8 @@ Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra j
 
 - Change speed one step at a time, or hold to keep changing after a short pause.
 - Keyboard, gamepad and mouse controls.
-- Six bar designs, picked automatically from the current campaign.
-- Each design comes alive as time speeds up, in four stages.
+- Six scrolls of the same size, each made of a different material, picked automatically from the current campaign.
+- Each scroll and its emblem change as time speeds up.
 - The bar follows the language selected in the game.
 - Speed changes are gradual, and the game's own pause and slow motion are respected.
 - Turned off in online games.
@@ -35,20 +35,33 @@ You can also drag the bar with the mouse while it is visible.
 
 ## Designs
 
-| Campaign | Emblem | As time speeds up |
-|---|---|---|
-| Base game (Europe) | Crown | It shines, then sparkles, then casts golden rays |
-| Shogun (free) | Torii gate | More petals fall and a red sun rises behind it |
-| Dead Lands (free) | Bat | It flaps faster, embers rise and a green moon appears |
-| Norse Lands (DLC) | Longship | Wind and waves grow, then an aurora lights the sky |
-| Call of Olympus (DLC) | Temple | Torches light up, then lightning strikes |
-| Pharaoh Lands (DLC) | Pyramid | The sun climbs, with rays and a sandstorm |
+| Campaign | Scroll | Emblem | As time speeds up |
+|---|---|---|---|
+| Base game (Europe) | Medieval manuscript | Crown | Vines grow along the edges, with flowers and gold |
+| Shogun (free) | Washi paper with red brocade | Torii gate | Proverbs about time are written down the page, sakura petals fall and a red seal appears |
+| Dead Lands (free) | Torn, bone-colored parchment | Bat | Blood drips, splatters and soaks the scroll |
+| Norse Lands (DLC) | Stitched leather | Longship | A storm gathers, lightning strikes the ship and Thor's hammer flies across |
+| Call of Olympus (DLC) | Midnight blue vellum | Temple | Golden constellations are drawn and torches light up |
+| Pharaoh Lands (DLC) | Papyrus | Pyramid | The sun climbs, dunes rise and a sandstorm blows |
 
 ![Animated designs](nexus/images/animated/all-designs.gif)
 
 From left to right: 2x, 6x, 12x and 24x.
 
 ![Speed stages](nexus/images/speed-stages.png)
+
+### Shogun proverbs
+
+| Japanese | Meaning |
+|---|---|
+| 光陰矢の如し | Time flies like an arrow |
+| 時は金なり | Time is money |
+| 歳月人を待たず | Time waits for no one |
+| 一日千秋 | One day feels like a thousand autumns |
+| 石の上にも三年 | Three years on a stone: patience pays off |
+| 十年一昔 | Ten years ago is already another age |
+| 明日は明日の風が吹く | Tomorrow's wind will blow tomorrow |
+| 待てば海路の日和あり | Wait, and fair weather for sailing will come |
 
 Challenge islands use the design of the campaign setting they are played in.
 
@@ -119,7 +132,8 @@ On macOS, `GameDir` defaults to the standard Steam folder.
 
 ## Known limitations
 
-- Above 12x the game is less smooth. In our test it ran at about 58 fps at 12x and 47 fps at 24x.
+- The game is less smooth at 12x and above. On an M3 Pro with a 60 Hz display it ran between 26 and 59 fps, depending on what was happening in the game.
+- The animated design adds about 2 ms per frame. Set `Animated` to false if you need the extra performance.
 - Everything speeds up, including enemies. Slow down before nightfall.
 
 ## Changelog

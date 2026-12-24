@@ -5,281 +5,283 @@ using Coatsink.Common;
 using Rewired;
 using UnityEngine;
 
-namespace TiempoRapido
+namespace KtcTimeControl
 {
-    [BepInPlugin("alepev.tiemporapido", "Tiempo Rapido", "1.5.0")]
+    [BepInPlugin("alejandrolepev.ktctimecontrol", "KTC Time Control", "0.6.0")]
     public class Plugin : BaseUnityPlugin
     {
-        private const float Minimo = 1f;
+        private const float Minimum = 1f;
         private const float Turbo = 24f;
-        private const float SegundosVisible = 2.5f;
-        private const float SegundosAparicion = 0.18f;
-        private const float StickActivar = 0.6f;
-        private const float StickSoltar = 0.35f;
-        private const float FactorFrenado = 4f;
-        private const float SegundosPorCuadroMaximo = 0.05f;
+        private const float VisibleSeconds = 2.5f;
+        private const float FadeSeconds = 0.18f;
+        private const float StickPressThreshold = 0.6f;
+        private const float StickReleaseThreshold = 0.35f;
+        private const float BrakeFactor = 4f;
+        private const float MaximumSecondsPerFrame = 0.05f;
 
-        private ConfigEntry<KeyCode> _teclaMas;
-        private ConfigEntry<KeyCode> _teclaMenos;
-        private ConfigEntry<KeyCode> _teclaAlternar;
-        private ConfigEntry<bool> _mando;
-        private ConfigEntry<float> _maximo;
-        private ConfigEntry<float> _paso;
-        private ConfigEntry<float> _suavizado;
+        private ConfigEntry<KeyCode> _fasterKey;
+        private ConfigEntry<KeyCode> _slowerKey;
+        private ConfigEntry<KeyCode> _toggleKey;
+        private ConfigEntry<bool> _gamepad;
+        private ConfigEntry<float> _maximum;
+        private ConfigEntry<float> _step;
+        private ConfigEntry<float> _ramp;
 
-        private ConfigEntry<float> _espera;
-        private ConfigEntry<float> _pasosPorSegundo;
-        private ConfigEntry<NombreTema> _tema;
-        private readonly Barra _barra = new Barra();
+        private ConfigEntry<float> _holdDelay;
+        private ConfigEntry<float> _stepsPerSecond;
+        private ConfigEntry<ThemeName> _themeSetting;
+        private ConfigEntry<bool> _animatedSetting;
+        private readonly SpeedBar _bar = new SpeedBar();
 
-        private float _aplicada = Minimo;
-        private float _deltaMaximoOriginal;
-        private float _ultimaElegida;
-        private float _sentidoPresionado;
-        private float _proximoPaso;
-        private float _alfa;
-        private bool _stickActivo;
-        private float _visibleHasta;
-        private bool _arrastrando;
+        private float _applied = Minimum;
+        private float _originalMaximumDelta;
+        private float _lastChosen;
+        private float _heldDirection;
+        private float _nextStep;
+        private float _alpha;
+        private bool _stickActive;
+        private float _visibleUntil;
+        private bool _dragging;
 
-        public float Objetivo { get; private set; } = Minimo;
+        public float Target { get; private set; } = Minimum;
 
         private void Awake()
         {
-            _teclaMas = Config.Bind("Teclas", "Acelerar", KeyCode.Period, "Aumenta la velocidad. Mantener para subir de forma continua.");
-            _teclaMenos = Config.Bind("Teclas", "Frenar", KeyCode.Comma, "Reduce la velocidad. Mantener para bajar de forma continua.");
-            _teclaAlternar = Config.Bind("Teclas", "Alternar", KeyCode.T, "Alterna entre 1x y la última velocidad elegida.");
-            _mando = Config.Bind("Mando", "Activado", true, "Stick derecho arriba o abajo para ajustar; presionarlo para alternar.");
-            _maximo = Config.Bind("Velocidad", "VelocidadMaxima", 12f, new ConfigDescription("Velocidad máxima. A 12x un día dura 20 segundos; a 24x, 10 segundos, con menos fluidez.", new AcceptableValueRange<float>(1.5f, 24f)));
-            _paso = Config.Bind("Velocidad", "Incremento", 1f, new ConfigDescription("Cambio por cada pulsación.", new AcceptableValueRange<float>(0.1f, 5f)));
-            _suavizado = Config.Bind("Velocidad", "Rampa", 5f, new ConfigDescription("Cuánto sube la velocidad por segundo hasta llegar a la elegida; al frenar es 4 veces más rápido.", new AcceptableValueRange<float>(0.5f, 20f)));
-            _espera = Config.Bind("Mantener", "Espera", 0.6f, new ConfigDescription("Segundos que hay que mantener la tecla o el stick antes de que siga cambiando.", new AcceptableValueRange<float>(0.2f, 2f)));
-            _pasosPorSegundo = Config.Bind("Mantener", "PasosPorSegundo", 3f, new ConfigDescription("Cuántos incrementos por segundo se aplican al mantener.", new AcceptableValueRange<float>(0.5f, 15f)));
-            _tema = Config.Bind("Diseno", "Tema", NombreTema.Automatico, "Automatico usa el diseño del mapa en juego; los demás fijan uno.");
-            _ultimaElegida = _maximo.Value;
-            _deltaMaximoOriginal = Time.maximumDeltaTime;
-            Logger.LogInfo("Listo.");
+            _fasterKey = Config.Bind("Keys", "Faster", KeyCode.Period, "Raises the speed. Hold to keep raising it.");
+            _slowerKey = Config.Bind("Keys", "Slower", KeyCode.Comma, "Lowers the speed. Hold to keep lowering it.");
+            _toggleKey = Config.Bind("Keys", "Toggle", KeyCode.T, "Switches between 1x and the last chosen speed.");
+            _gamepad = Config.Bind("Gamepad", "Enabled", true, "Right stick up or down changes the speed; pressing it switches.");
+            _maximum = Config.Bind("Speed", "MaximumSpeed", 12f, new ConfigDescription("Top speed before the 24x jump. At 12x a day lasts 20 seconds; at 24x, 10 seconds and less smooth.", new AcceptableValueRange<float>(1.5f, 24f)));
+            _step = Config.Bind("Speed", "Step", 1f, new ConfigDescription("Change per press.", new AcceptableValueRange<float>(0.1f, 5f)));
+            _ramp = Config.Bind("Speed", "Ramp", 5f, new ConfigDescription("How much the speed rises per second until it reaches the chosen one; slowing down is 4 times faster.", new AcceptableValueRange<float>(0.5f, 20f)));
+            _holdDelay = Config.Bind("Hold", "Delay", 0.6f, new ConfigDescription("Seconds to hold a key or the stick before the speed keeps changing.", new AcceptableValueRange<float>(0.2f, 2f)));
+            _stepsPerSecond = Config.Bind("Hold", "StepsPerSecond", 3f, new ConfigDescription("Steps applied per second while holding.", new AcceptableValueRange<float>(0.5f, 15f)));
+            _themeSetting = Config.Bind("Design", "Theme", ThemeName.Automatic, "Automatic uses the design of the current campaign; the others fix one.");
+            _animatedSetting = Config.Bind("Design", "Animated", true, "The design moves and changes as time speeds up. Set to false for a still design.");
+            _lastChosen = _maximum.Value;
+            _originalMaximumDelta = Time.maximumDeltaTime;
+            Logger.LogInfo("Ready.");
         }
 
-        public void Elegir(float valor)
+        public void SetTarget(float value)
         {
-            Objetivo = Mathf.Clamp(valor, Minimo, _maximo.Value);
-            if (Objetivo > Minimo)
+            Target = Mathf.Clamp(value, Minimum, _maximum.Value);
+            if (Target > Minimum)
             {
-                _ultimaElegida = Objetivo;
+                _lastChosen = Target;
             }
-            _visibleHasta = Time.unscaledTime + SegundosVisible;
+            _visibleUntil = Time.unscaledTime + VisibleSeconds;
         }
 
-        public void Pulsar(float sentido)
+        public void Press(float sign)
         {
-            float maximo = _maximo.Value;
-            if (sentido > 0f && Objetivo >= maximo && maximo < Turbo)
+            float maximum = _maximum.Value;
+            if (sign > 0f && Target >= maximum && maximum < Turbo)
             {
-                Objetivo = Turbo;
-                _visibleHasta = Time.unscaledTime + SegundosVisible;
+                Target = Turbo;
+                _visibleUntil = Time.unscaledTime + VisibleSeconds;
             }
-            else if (sentido < 0f && Objetivo > maximo)
+            else if (sign < 0f && Target > maximum)
             {
-                Elegir(maximo);
+                SetTarget(maximum);
             }
             else
             {
-                Elegir(Objetivo + sentido * _paso.Value);
+                SetTarget(Target + sign * _step.Value);
             }
         }
 
-        public void Mantener(float sentido)
+        public void Hold(float sign)
         {
-            if (sentido > 0f && Objetivo >= _maximo.Value)
+            if (sign > 0f && Target >= _maximum.Value)
             {
                 return;
             }
-            Elegir(Objetivo + sentido * _paso.Value);
+            SetTarget(Target + sign * _step.Value);
         }
 
-        public void Avanzar(float direccion, float delta)
+        public void Advance(float direction, float delta)
         {
-            if (Mathf.Approximately(direccion, 0f))
+            if (Mathf.Approximately(direction, 0f))
             {
-                _sentidoPresionado = 0f;
+                _heldDirection = 0f;
                 return;
             }
 
-            float sentido = Mathf.Sign(direccion);
-            if (sentido != _sentidoPresionado)
+            float sign = Mathf.Sign(direction);
+            if (sign != _heldDirection)
             {
-                _sentidoPresionado = sentido;
-                _proximoPaso = _espera.Value;
-                Pulsar(sentido);
-                Logger.LogInfo($"Velocidad elegida: {Objetivo:0.0}x (actual {Time.timeScale:0.0}x)");
+                _heldDirection = sign;
+                _nextStep = _holdDelay.Value;
+                Press(sign);
+                Logger.LogInfo($"Chosen speed: {Target:0.0}x (current {Time.timeScale:0.0}x)");
                 return;
             }
 
-            _visibleHasta = Time.unscaledTime + SegundosVisible;
-            _proximoPaso -= delta;
-            while (_proximoPaso <= 0f)
+            _visibleUntil = Time.unscaledTime + VisibleSeconds;
+            _nextStep -= delta;
+            while (_nextStep <= 0f)
             {
-                Mantener(sentido);
-                _proximoPaso += 1f / _pasosPorSegundo.Value;
+                Hold(sign);
+                _nextStep += 1f / _stepsPerSecond.Value;
             }
         }
 
-        private static Game JuegoActual()
+        private static Game CurrentGame()
         {
             Managers managers = SingletonMonoBehaviour<Managers>.Inst;
             return managers != null ? managers.game : null;
         }
 
-        private static bool Disponible()
+        private static bool IsAvailable()
         {
-            Game juego = JuegoActual();
-            return juego != null && juego.state == Game.State.Playing && !NetworkBigBoss.IsOnline;
+            Game game = CurrentGame();
+            return game != null && game.state == Game.State.Playing && !NetworkBigBoss.IsOnline;
         }
 
         private void Update()
         {
-            if (Disponible() && Time.timeScale > 0f)
+            if (IsAvailable() && Time.timeScale > 0f)
             {
-                LeerControles();
+                ReadControls();
             }
-            _alfa = Mathf.MoveTowards(_alfa, DebeVerse() ? 1f : 0f, Time.unscaledDeltaTime / SegundosAparicion);
+            _alpha = Mathf.MoveTowards(_alpha, ShouldShow() ? 1f : 0f, Time.unscaledDeltaTime / FadeSeconds);
         }
 
-        private void LeerControles()
+        private void ReadControls()
         {
-            float direccion = 0f;
-            bool alternar = Input.GetKeyDown(_teclaAlternar.Value);
-            if (Input.GetKey(_teclaMas.Value)) direccion += 1f;
-            if (Input.GetKey(_teclaMenos.Value)) direccion -= 1f;
+            float direction = 0f;
+            bool toggle = Input.GetKeyDown(_toggleKey.Value);
+            if (Input.GetKey(_fasterKey.Value)) direction += 1f;
+            if (Input.GetKey(_slowerKey.Value)) direction -= 1f;
 
-            if (_mando.Value && ReInput.isReady)
+            if (_gamepad.Value && ReInput.isReady)
             {
-                float eje = 0f;
+                float axis = 0f;
                 foreach (Joystick joystick in ReInput.controllers.Joysticks)
                 {
-                    IGamepadTemplate plantilla = joystick.GetTemplate<IGamepadTemplate>();
-                    if (plantilla == null) continue;
-                    float valor = plantilla.rightStick.vertical.value;
-                    if (Mathf.Abs(valor) > Mathf.Abs(eje)) eje = valor;
-                    alternar |= plantilla.rightStick.press.justPressed;
+                    IGamepadTemplate template = joystick.GetTemplate<IGamepadTemplate>();
+                    if (template == null) continue;
+                    float value = template.rightStick.vertical.value;
+                    if (Mathf.Abs(value) > Mathf.Abs(axis)) axis = value;
+                    toggle |= template.rightStick.press.justPressed;
                 }
-                _stickActivo = Mathf.Abs(eje) > (_stickActivo ? StickSoltar : StickActivar);
-                if (_stickActivo) direccion += Mathf.Sign(eje);
+                _stickActive = Mathf.Abs(axis) > (_stickActive ? StickReleaseThreshold : StickPressThreshold);
+                if (_stickActive) direction += Mathf.Sign(axis);
             }
 
-            if (alternar)
+            if (toggle)
             {
-                Elegir(Objetivo > Minimo ? Minimo : _ultimaElegida);
-                Logger.LogInfo($"Velocidad elegida: {Objetivo:0.0}x (actual {Time.timeScale:0.0}x)");
+                SetTarget(Target > Minimum ? Minimum : _lastChosen);
+                Logger.LogInfo($"Chosen speed: {Target:0.0}x (current {Time.timeScale:0.0}x)");
                 return;
             }
 
-            Avanzar(direccion, Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+            Advance(direction, Mathf.Min(Time.unscaledDeltaTime, 0.1f));
         }
 
         private void LateUpdate()
         {
-            float actual = Time.timeScale;
-            bool esNuestra = Mathf.Approximately(actual, _aplicada);
+            float current = Time.timeScale;
+            bool isOurs = Mathf.Approximately(current, _applied);
 
-            if (!Disponible())
+            if (!IsAvailable())
             {
-                if (actual > Minimo)
+                if (current > Minimum)
                 {
-                    Time.timeScale = Minimo;
+                    Time.timeScale = Minimum;
                 }
-                _aplicada = Minimo;
-                AjustarDeltaMaximo();
+                _applied = Minimum;
+                AdjustMaximumDelta();
                 if (NetworkBigBoss.IsOnline)
                 {
-                    Objetivo = Minimo;
+                    Target = Minimum;
                 }
                 return;
             }
 
-            if (!esNuestra && actual < Minimo)
+            if (!isOurs && current < Minimum)
             {
                 return;
             }
 
             float delta = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            float ritmo = Objetivo < _aplicada ? _suavizado.Value * FactorFrenado : _suavizado.Value;
-            _aplicada = Mathf.MoveTowards(_aplicada, Objetivo, ritmo * delta);
-            if (!Mathf.Approximately(actual, _aplicada))
+            float rate = Target < _applied ? _ramp.Value * BrakeFactor : _ramp.Value;
+            _applied = Mathf.MoveTowards(_applied, Target, rate * delta);
+            if (!Mathf.Approximately(current, _applied))
             {
-                Time.timeScale = _aplicada;
+                Time.timeScale = _applied;
             }
-            AjustarDeltaMaximo();
+            AdjustMaximumDelta();
         }
 
-        private void AjustarDeltaMaximo()
+        private void AdjustMaximumDelta()
         {
-            float necesario = Mathf.Max(_deltaMaximoOriginal, _aplicada * SegundosPorCuadroMaximo);
-            if (!Mathf.Approximately(Time.maximumDeltaTime, necesario))
+            float needed = Mathf.Max(_originalMaximumDelta, _applied * MaximumSecondsPerFrame);
+            if (!Mathf.Approximately(Time.maximumDeltaTime, needed))
             {
-                Time.maximumDeltaTime = necesario;
+                Time.maximumDeltaTime = needed;
             }
         }
 
         private void OnDestroy()
         {
-            if (_aplicada > Minimo && Mathf.Approximately(Time.timeScale, _aplicada))
+            if (_applied > Minimum && Mathf.Approximately(Time.timeScale, _applied))
             {
-                Time.timeScale = Minimo;
+                Time.timeScale = Minimum;
             }
-            Time.maximumDeltaTime = _deltaMaximoOriginal;
-            _barra.Liberar();
+            Time.maximumDeltaTime = _originalMaximumDelta;
+            _bar.Release();
         }
 
-        private bool DebeVerse()
+        private bool ShouldShow()
         {
-            return Disponible() && (Objetivo > Minimo || _aplicada > Minimo || _arrastrando || Time.unscaledTime < _visibleHasta);
+            return IsAvailable() && (Target > Minimum || _applied > Minimum || _dragging || Time.unscaledTime < _visibleUntil);
         }
 
-        private Tema TemaActual()
+        private ThemeName CurrentTheme()
         {
-            if (_tema.Value != NombreTema.Automatico)
+            if (_themeSetting.Value != ThemeName.Automatic)
             {
-                return Tema.Obtener(_tema.Value);
+                return _themeSetting.Value;
             }
-            BiomeHolder mapa = BiomeHolder.Inst;
-            return Tema.Obtener(mapa != null ? (NombreTema)mapa.BiomeIndex : NombreTema.Base);
+            BiomeHolder biomes = BiomeHolder.Inst;
+            return biomes != null ? (ThemeName)biomes.BiomeIndex : ThemeName.Base;
         }
 
         private void OnGUI()
         {
-            if (_alfa <= 0f || !Disponible())
+            if (_alpha <= 0f || !IsAvailable())
             {
-                _arrastrando = false;
+                _dragging = false;
                 return;
             }
 
-            LeerRaton(Barra.Riel(), _maximo.Value - Minimo);
+            ReadMouse(SpeedBar.Track(), _maximum.Value - Minimum);
             if (Event.current.type == EventType.Repaint)
             {
-                _barra.Dibujar(TemaActual(), Idioma.Obtener(Language.current.languageCode), Objetivo, _aplicada, Minimo, _maximo.Value, _paso.Value, _alfa);
+                _bar.Draw(CurrentTheme(), BarLanguage.Get(Language.current.languageCode), _animatedSetting.Value, Target, _applied, Minimum, _maximum.Value, _step.Value, _alpha);
             }
         }
 
-        private void LeerRaton(Rect barra, float rango)
+        private void ReadMouse(Rect barra, float range)
         {
-            Event evento = Event.current;
-            Rect zona = new Rect(barra.x - 10f, barra.y - 10f, barra.width + 20f, barra.height + 20f);
-            if (evento.type == EventType.MouseDown && evento.button == 0 && zona.Contains(evento.mousePosition))
+            Event currentEvent = Event.current;
+            Rect area = new Rect(barra.x - 10f, barra.y - 10f, barra.width + 20f, barra.height + 20f);
+            if (currentEvent.type == EventType.MouseDown && currentEvent.button == 0 && area.Contains(currentEvent.mousePosition))
             {
-                _arrastrando = true;
+                _dragging = true;
             }
-            else if (evento.rawType == EventType.MouseUp)
+            else if (currentEvent.rawType == EventType.MouseUp)
             {
-                _arrastrando = false;
+                _dragging = false;
             }
 
-            if (_arrastrando && (evento.type == EventType.MouseDown || evento.type == EventType.MouseDrag))
+            if (_dragging && (currentEvent.type == EventType.MouseDown || currentEvent.type == EventType.MouseDrag))
             {
-                float valor = Minimo + rango * Mathf.Clamp01((evento.mousePosition.x - barra.x) / barra.width);
-                Elegir(Minimo + Mathf.Round((valor - Minimo) / _paso.Value) * _paso.Value);
-                evento.Use();
+                float value = Minimum + range * Mathf.Clamp01((currentEvent.mousePosition.x - barra.x) / barra.width);
+                SetTarget(Minimum + Mathf.Round((value - Minimum) / _step.Value) * _step.Value);
+                currentEvent.Use();
             }
         }
     }

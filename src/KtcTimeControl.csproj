@@ -1,18 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <AssemblyName>TiempoRapido</AssemblyName>
-    <RootNamespace>TiempoRapido</RootNamespace>
-    <Version>1.5.0</Version>
+    <AssemblyName>KtcTimeControl</AssemblyName>
+    <RootNamespace>KtcTimeControl</RootNamespace>
+    <Version>0.6.0</Version>
     <LangVersion>latest</LangVersion>
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
-    <Juego Condition="'$(Juego)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Kingdom Two Crowns</Juego>
-    <Managed>$(Juego)/KingdomTwoCrowns.app/Contents/Resources/Data/Managed</Managed>
+    <GameDir Condition="'$(GameDir)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Kingdom Two Crowns</GameDir>
+    <Managed>$(GameDir)/KingdomTwoCrowns.app/Contents/Resources/Data/Managed</Managed>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="$(Juego)/BepInEx/core/BepInEx.Core.dll" Private="false" />
-    <Reference Include="$(Juego)/BepInEx/core/BepInEx.Unity.Mono.dll" Private="false" />
+    <Reference Include="$(GameDir)/BepInEx/core/BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(GameDir)/BepInEx/core/BepInEx.Unity.Mono.dll" Private="false" />
     <Reference Include="$(Managed)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="$(Managed)/Rewired_Core.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.dll" Private="false" />

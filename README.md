@@ -2,13 +2,14 @@
 
 Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra jump to 24x. A small on-screen bar shows the current speed and how long a day takes, with a different design for each campaign.
 
-![In game](nexus/images/01-in-game.png)
+![In game](nexus/images/norse-lands-24x.png)
 
 ## Features
 
 - Change speed one step at a time, or hold to keep changing after a short pause.
 - Keyboard, gamepad and mouse controls.
-- Seven bar designs, picked automatically from the current campaign.
+- Six bar designs, picked automatically from the current campaign.
+- Each design comes alive as time speeds up, in four stages.
 - The bar follows the language selected in the game.
 - Speed changes are gradual, and the game's own pause and slow motion are respected.
 - Turned off in online games.
@@ -34,25 +35,36 @@ You can also drag the bar with the mouse while it is visible.
 
 ## Designs
 
-![All designs](nexus/images/02-all-designs.png)
+| Campaign | Emblem | As time speeds up |
+|---|---|---|
+| Base game (Europe) | Crown | It shines, then sparkles, then casts golden rays |
+| Shogun (free) | Torii gate | More petals fall and a red sun rises behind it |
+| Dead Lands (free) | Bat | It flaps faster, embers rise and a green moon appears |
+| Norse Lands (DLC) | Longship | Wind and waves grow, then an aurora lights the sky |
+| Call of Olympus (DLC) | Temple | Torches light up, then lightning strikes |
+| Pharaoh Lands (DLC) | Pyramid | The sun climbs, with rays and a sandstorm |
 
-| Campaign | Emblem |
-|---|---|
-| Base game (Europe) | Crown |
-| Shogun | Torii gate |
-| Dead Lands | Bat |
-| Norse Lands | Longship |
-| Call of Olympus | Temple |
-| Pharaoh Lands | Pyramid |
-| Eighties | Retro sun |
+![Animated designs](nexus/images/animated/all-designs.gif)
+
+From left to right: 2x, 6x, 12x and 24x.
+
+![Speed stages](nexus/images/speed-stages.png)
 
 Challenge islands use the design of the campaign setting they are played in.
+
+### In each campaign
+
+| | |
+|---|---|
+| ![Base game](nexus/images/base-europe-6x.png) | ![Shogun](nexus/images/shogun-24x.png) |
+| ![Dead Lands](nexus/images/dead-lands-6x.png) | ![Norse Lands](nexus/images/norse-lands-6x.png) |
+| ![Call of Olympus](nexus/images/call-of-olympus-6x.png) | ![Pharaoh Lands](nexus/images/pharaoh-lands-24x.png) |
 
 ## Languages
 
 English, Spanish, French, German, Italian, Portuguese (Brazil), Russian, Japanese, Korean, Simplified Chinese and Traditional Chinese. Any other language falls back to English.
 
-![Languages](nexus/images/04-languages.png)
+![Languages](nexus/images/languages.png)
 
 ## Compatibility
 
@@ -70,39 +82,40 @@ This build is for the Mono version of the game. If the game folder contains `Gam
 2. Install Rosetta if needed: `softwareupdate --install-rosetta`.
 3. Download [BepInEx 6 build 793, Unity Mono, macOS x64](https://builds.bepinex.dev/projects/bepinex_be) and extract it into the game folder, next to `KingdomTwoCrowns.app`.
 4. In `run_bepinex.sh`, set `executable_name="KingdomTwoCrowns.app"` and `archpreference="x86_64"`, then run `chmod +x run_bepinex.sh`.
-5. Copy `TiempoRapido.dll` into `BepInEx/plugins`.
+5. Copy `KtcTimeControl.dll` into `BepInEx/plugins`.
 6. In Steam, open Properties > Launch Options and enter the full path to the script, in quotes, followed by `%command%`:
 
 ```text
 "/full/path/to/Kingdom Two Crowns/run_bepinex.sh" %command%
 ```
 
-To uninstall, delete `BepInEx/plugins/TiempoRapido.dll`.
+To uninstall, delete `BepInEx/plugins/KtcTimeControl.dll`.
 
 ## Settings
 
-Start the game once, then edit `BepInEx/config/alepev.tiemporapido.cfg`.
+Start the game once, then edit `BepInEx/config/alejandrolepev.ktctimecontrol.cfg`.
 
 | Section | Setting | Default | Meaning |
 |---|---|---|---|
-| Teclas | Acelerar / Frenar / Alternar | Period / Comma / T | Keys for faster, slower and switch |
-| Mando | Activado | true | Gamepad controls |
-| Velocidad | VelocidadMaxima | 12 | Top speed before the 24x jump |
-| Velocidad | Incremento | 1 | Change per step |
-| Velocidad | Rampa | 5 | How fast the game reaches the chosen speed |
-| Mantener | Espera | 0.6 | Seconds to hold before it keeps changing |
-| Mantener | PasosPorSegundo | 3 | Steps per second while holding |
-| Diseno | Tema | Automatico | Bar design, or automatic |
+| Keys | Faster / Slower / Toggle | Period / Comma / T | Keyboard controls |
+| Gamepad | Enabled | true | Gamepad controls |
+| Speed | MaximumSpeed | 12 | Top speed before the 24x jump |
+| Speed | Step | 1 | Change per press |
+| Speed | Ramp | 5 | How fast the game reaches the chosen speed |
+| Hold | Delay | 0.6 | Seconds to hold before it keeps changing |
+| Hold | StepsPerSecond | 3 | Steps per second while holding |
+| Design | Theme | Automatic | Bar design, or automatic |
+| Design | Animated | true | Set to false for a still design |
 
 ## Build
 
 Requires the .NET SDK and a copy of the game with BepInEx 6 installed.
 
 ```sh
-dotnet build src/TiempoRapido.csproj -c Release -p:Juego="/path/to/Kingdom Two Crowns"
+dotnet build src/KtcTimeControl.csproj -c Release -p:GameDir="/path/to/Kingdom Two Crowns"
 ```
 
-On macOS, `Juego` defaults to the standard Steam folder.
+On macOS, `GameDir` defaults to the standard Steam folder.
 
 ## Known limitations
 

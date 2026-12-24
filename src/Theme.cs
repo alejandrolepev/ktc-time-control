@@ -1,49 +1,49 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-namespace TiempoRapido
+namespace KtcTimeControl
 {
-    public enum NombreTema
+    public enum ThemeName
     {
-        Automatico = -1,
-        Base,
-        Shogun,
-        DeadLands,
-        NorseLands,
-        Eighties,
-        CallOfOlympus,
-        PharaohLands
+        Automatic = -1,
+        Base = 0,
+        Shogun = 1,
+        DeadLands = 2,
+        NorseLands = 3,
+        CallOfOlympus = 5,
+        PharaohLands = 6
     }
 
-    public class Tema
+    public class Theme
     {
-        public Color Fondo;
-        public Color Riel;
-        public Color Inicio;
-        public Color Fin;
-        public Color Acento;
-        public Color Texto;
-        public float Radio;
-        public string[] Emblema;
-        public string[] Patron;
+        public Color Background;
+        public Color Track;
+        public Color FillStart;
+        public Color FillEnd;
+        public Color Accent;
+        public Color Text;
+        public float Radius;
+        public float Drift;
+        public string[] Emblem;
+        public string[] Pattern;
 
-        private static Color Hex(int rgb, float alfa = 1f)
+        private static Color Hex(int rgb, float alpha = 1f)
         {
-            return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, alfa);
+            return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, alpha);
         }
 
-        public static Tema Obtener(NombreTema nombre)
+        public static Theme Get(ThemeName name)
         {
-            int indice = (int)nombre;
-            return Todos[indice >= 0 && indice < Todos.Length ? indice : 0];
+            return All.TryGetValue(name, out Theme theme) ? theme : All[ThemeName.Base];
         }
 
-        private static readonly Tema[] Todos =
+        private static readonly Dictionary<ThemeName, Theme> All = new Dictionary<ThemeName, Theme>
         {
-            new Tema
+            [ThemeName.Base] = new Theme
             {
-                Fondo = Hex(0x131C18, 0.86f), Riel = Hex(0x2B3A32), Inicio = Hex(0x3F7D4E), Fin = Hex(0xE8C25A),
-                Acento = Hex(0xE8C25A), Texto = Hex(0xF6EFD9), Radio = 14f,
-                Emblema = new[]
+                Background = Hex(0x131C18, 0.86f), Track = Hex(0x2B3A32), FillStart = Hex(0x3F7D4E), FillEnd = Hex(0xE8C25A),
+                Accent = Hex(0xE8C25A), Text = Hex(0xF6EFD9), Radius = 14f, Drift = 0.15f,
+                Emblem = new[]
                 {
                     "...............",
                     ".......x.......",
@@ -61,18 +61,18 @@ namespace TiempoRapido
                     "...............",
                     ".#############."
                 },
-                Patron = new[]
+                Pattern = new[]
                 {
                     "###...",
                     "###...",
                     "######"
                 }
             },
-            new Tema
+            [ThemeName.Shogun] = new Theme
             {
-                Fondo = Hex(0x1C1216, 0.86f), Riel = Hex(0x40262C), Inicio = Hex(0x8E1F2F), Fin = Hex(0xFF7A5C),
-                Acento = Hex(0xF7B7C3), Texto = Hex(0xFFF1EC), Radio = 4f,
-                Emblema = new[]
+                Background = Hex(0x1C1216, 0.86f), Track = Hex(0x40262C), FillStart = Hex(0x8E1F2F), FillEnd = Hex(0xFF7A5C),
+                Accent = Hex(0xF7B7C3), Text = Hex(0xFFF1EC), Radius = 4f, Drift = 0.5f,
+                Emblem = new[]
                 {
                     "...............",
                     "#.............#",
@@ -90,18 +90,18 @@ namespace TiempoRapido
                     "...#.......#...",
                     "..xxx.....xxx.."
                 },
-                Patron = new[]
+                Pattern = new[]
                 {
                     "..####..",
                     ".#....#.",
                     "#..##..#"
                 }
             },
-            new Tema
+            [ThemeName.DeadLands] = new Theme
             {
-                Fondo = Hex(0x110E18, 0.9f), Riel = Hex(0x2E2540), Inicio = Hex(0x4B2A73), Fin = Hex(0xC58BFF),
-                Acento = Hex(0x9BE36B), Texto = Hex(0xECE4F7), Radio = 2f,
-                Emblema = new[]
+                Background = Hex(0x110E18, 0.9f), Track = Hex(0x2E2540), FillStart = Hex(0x4B2A73), FillEnd = Hex(0xC58BFF),
+                Accent = Hex(0x9BE36B), Text = Hex(0xECE4F7), Radius = 2f, Drift = -0.5f,
+                Emblem = new[]
                 {
                     "...............",
                     "...............",
@@ -119,18 +119,18 @@ namespace TiempoRapido
                     "...............",
                     "..............."
                 },
-                Patron = new[]
+                Pattern = new[]
                 {
                     "...#....",
                     "..###..#",
                     "########"
                 }
             },
-            new Tema
+            [ThemeName.NorseLands] = new Theme
             {
-                Fondo = Hex(0x0F1A24, 0.86f), Riel = Hex(0x24384A), Inicio = Hex(0x2C6E8F), Fin = Hex(0xA5EEF0),
-                Acento = Hex(0xE0974A), Texto = Hex(0xEAF6FA), Radio = 8f,
-                Emblema = new[]
+                Background = Hex(0x0F1A24, 0.86f), Track = Hex(0x24384A), FillStart = Hex(0x2C6E8F), FillEnd = Hex(0xA5EEF0),
+                Accent = Hex(0xE0974A), Text = Hex(0xEAF6FA), Radius = 8f, Drift = 0.35f,
+                Emblem = new[]
                 {
                     "...............",
                     ".......#.......",
@@ -148,47 +148,18 @@ namespace TiempoRapido
                     "...xxxxxxxxx...",
                     "..............."
                 },
-                Patron = new[]
+                Pattern = new[]
                 {
                     "#...#...",
                     ".#.#.#.#",
                     "..#...#."
                 }
             },
-            new Tema
+            [ThemeName.CallOfOlympus] = new Theme
             {
-                Fondo = Hex(0x170C2B, 0.88f), Riel = Hex(0x38205C), Inicio = Hex(0xFF2E93), Fin = Hex(0x2DE2E6),
-                Acento = Hex(0xFFD166), Texto = Hex(0xFDEBFF), Radio = 0f,
-                Emblema = new[]
-                {
-                    "...............",
-                    ".....xxxxx.....",
-                    "...xxxxxxxxx...",
-                    "..xxxxxxxxxxx..",
-                    ".xxxxxxxxxxxxx.",
-                    ".xxxxxxxxxxxxx.",
-                    ".xxxxxxxxxxxxx.",
-                    "...............",
-                    ".ooooooooooooo.",
-                    ".ooooooooooooo.",
-                    "...............",
-                    "..ooooooooooo..",
-                    "...............",
-                    ".....ooooo.....",
-                    "..............."
-                },
-                Patron = new[]
-                {
-                    "######",
-                    "#.....",
-                    "#....."
-                }
-            },
-            new Tema
-            {
-                Fondo = Hex(0x10203C, 0.86f), Riel = Hex(0x2A4166), Inicio = Hex(0x3C78D8), Fin = Hex(0xF7E7B4),
-                Acento = Hex(0xE9BE58), Texto = Hex(0xFBFAF4), Radio = 3f,
-                Emblema = new[]
+                Background = Hex(0x10203C, 0.86f), Track = Hex(0x2A4166), FillStart = Hex(0x3C78D8), FillEnd = Hex(0xF7E7B4),
+                Accent = Hex(0xE9BE58), Text = Hex(0xFBFAF4), Radius = 3f, Drift = -0.2f,
+                Emblem = new[]
                 {
                     "...............",
                     ".......x.......",
@@ -206,7 +177,7 @@ namespace TiempoRapido
                     ".#############.",
                     "###############"
                 },
-                Patron = new[]
+                Pattern = new[]
                 {
                     "#######.",
                     "#.....#.",
@@ -215,11 +186,11 @@ namespace TiempoRapido
                     "#.#####."
                 }
             },
-            new Tema
+            [ThemeName.PharaohLands] = new Theme
             {
-                Fondo = Hex(0x24170D, 0.86f), Riel = Hex(0x4A331F), Inicio = Hex(0xC4632A), Fin = Hex(0xFFD766),
-                Acento = Hex(0x39C6B6), Texto = Hex(0xFFF3D6), Radio = 6f,
-                Emblema = new[]
+                Background = Hex(0x24170D, 0.86f), Track = Hex(0x4A331F), FillStart = Hex(0xC4632A), FillEnd = Hex(0xFFD766),
+                Accent = Hex(0x39C6B6), Text = Hex(0xFFF3D6), Radius = 6f, Drift = 0.1f,
+                Emblem = new[]
                 {
                     "......ooo......",
                     ".....ooooo.....",
@@ -237,7 +208,7 @@ namespace TiempoRapido
                     "...............",
                     "xx.xx.xxx.xx.xx"
                 },
-                Patron = new[]
+                Pattern = new[]
                 {
                     "...#...",
                     "..###..",

@@ -5,7 +5,8 @@ Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra j
 [list]
 [*]Change speed one step at a time, or hold to keep changing after a short pause
 [*]Keyboard, gamepad and mouse controls
-[*]Seven bar designs, picked automatically: Europe, Shogun, Dead Lands, Norse Lands, Call of Olympus, Pharaoh Lands and Eighties
+[*]Six bar designs, picked automatically: Europe, Shogun, Dead Lands, Norse Lands, Call of Olympus and Pharaoh Lands
+[*]Each design comes alive as time speeds up, in four stages. A setting keeps it still
 [*]Follows the language selected in the game
 [*]Respects the game's own pause and slow motion
 [*]Turned off in online games
@@ -35,13 +36,13 @@ Tested on macOS (Apple Silicon, through Rosetta) with game version 2.5.4. Window
 [*]Install Rosetta if needed: softwareupdate --install-rosetta
 [*]Download BepInEx 6 build 793 (Unity Mono, macOS x64) from [url=https://builds.bepinex.dev/projects/bepinex_be]builds.bepinex.dev[/url] and extract it next to KingdomTwoCrowns.app
 [*]In run_bepinex.sh, set executable_name="KingdomTwoCrowns.app" and archpreference="x86_64", then run: chmod +x run_bepinex.sh
-[*]Copy TiempoRapido.dll into BepInEx/plugins
+[*]Copy KtcTimeControl.dll into BepInEx/plugins
 [*]In Steam, open Properties > Launch Options and enter: "/full/path/to/Kingdom Two Crowns/run_bepinex.sh" %command%
 [/list]
-To uninstall, delete BepInEx/plugins/TiempoRapido.dll.
+To uninstall, delete BepInEx/plugins/KtcTimeControl.dll.
 
 [size=4][b]Settings[/b][/size]
-Start the game once, then edit BepInEx/config/alepev.tiemporapido.cfg to change keys, top speed, step, hold delay or bar design.
+Start the game once, then edit BepInEx/config/alejandrolepev.ktctimecontrol.cfg to change keys, top speed, step, hold delay or bar design.
 
 [size=4][b]Known limitations[/b][/size]
 [list]

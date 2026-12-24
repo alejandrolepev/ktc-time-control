@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>TiempoRapido</AssemblyName>
+    <RootNamespace>TiempoRapido</RootNamespace>
+    <Version>1.5.0</Version>
+    <LangVersion>latest</LangVersion>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Juego Condition="'$(Juego)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Kingdom Two Crowns</Juego>
+    <Managed>$(Juego)/KingdomTwoCrowns.app/Contents/Resources/Data/Managed</Managed>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Juego)/BepInEx/core/BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(Juego)/BepInEx/core/BepInEx.Unity.Mono.dll" Private="false" />
+    <Reference Include="$(Managed)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(Managed)/Rewired_Core.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.TextRenderingModule.dll" Private="false" />
+  </ItemGroup>
+</Project>

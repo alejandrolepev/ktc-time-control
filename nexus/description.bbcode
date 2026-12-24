@@ -1,0 +1,50 @@
+[size=5][b]KTC Time Control[/b][/size]
+Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra jump to 24x. A small bar shows the current speed and how long a day takes, with a different design for each campaign.
+
+[size=4][b]Features[/b][/size]
+[list]
+[*]Change speed one step at a time, or hold to keep changing after a short pause
+[*]Keyboard, gamepad and mouse controls
+[*]Seven bar designs, picked automatically: Europe, Shogun, Dead Lands, Norse Lands, Call of Olympus, Pharaoh Lands and Eighties
+[*]Follows the language selected in the game
+[*]Respects the game's own pause and slow motion
+[*]Turned off in online games
+[/list]
+
+[size=4][b]Controls[/b][/size]
+[list]
+[*][b]Faster:[/b] . (period) or right stick up
+[*][b]Slower:[/b] , (comma) or right stick down
+[*][b]Switch between 1x and the last speed:[/b] T or press the right stick
+[*][b]Jump to 24x:[/b] at 12x, release and press faster again
+[*][b]Mouse:[/b] drag the bar while it is visible
+[/list]
+
+[size=4][b]How long is a day?[/b][/size]
+1x: 4 min | 2x: 2 min | 6x: 40 s | 12x: 20 s | 24x: 10 s
+
+[size=4][b]Languages[/b][/size]
+English, Spanish, French, German, Italian, Portuguese (Brazil), Russian, Japanese, Korean, Simplified Chinese and Traditional Chinese. Other languages fall back to English.
+
+[size=4][b]Compatibility[/b][/size]
+Tested on macOS (Apple Silicon, through Rosetta) with game version 2.5.4. Windows and Linux are not tested yet. Requires BepInEx 6 for Unity Mono.
+
+[size=4][b]Installation on macOS[/b][/size]
+[list=1]
+[*]Back up your saves: ~/Library/Application Support/nl.noio.kingdom-two-crowns
+[*]Install Rosetta if needed: softwareupdate --install-rosetta
+[*]Download BepInEx 6 build 793 (Unity Mono, macOS x64) from [url=https://builds.bepinex.dev/projects/bepinex_be]builds.bepinex.dev[/url] and extract it next to KingdomTwoCrowns.app
+[*]In run_bepinex.sh, set executable_name="KingdomTwoCrowns.app" and archpreference="x86_64", then run: chmod +x run_bepinex.sh
+[*]Copy TiempoRapido.dll into BepInEx/plugins
+[*]In Steam, open Properties > Launch Options and enter: "/full/path/to/Kingdom Two Crowns/run_bepinex.sh" %command%
+[/list]
+To uninstall, delete BepInEx/plugins/TiempoRapido.dll.
+
+[size=4][b]Settings[/b][/size]
+Start the game once, then edit BepInEx/config/alepev.tiemporapido.cfg to change keys, top speed, step, hold delay or bar design.
+
+[size=4][b]Known limitations[/b][/size]
+[list]
+[*]Above 12x the game is less smooth
+[*]Everything speeds up, including enemies. Slow down before nightfall
+[/list]

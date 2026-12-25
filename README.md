@@ -85,8 +85,8 @@ English, Spanish, French, German, Italian, Portuguese (Brazil), Russian, Japanes
 |---|---|
 | macOS (Apple Silicon, through Rosetta) | Tested on game version 2.5.4 |
 | Windows | Tested on game version 2.5.5 with keyboard, mouse and gamepad |
-| Linux, native version | Uses the `mono` build, not tested yet |
-| Linux, Proton | Uses the Windows files, not tested yet |
+| Linux, native version | Tested on game version 2.5.5 with keyboard, mouse and gamepad. Starting it through Steam is not tested yet |
+| Linux, Proton | Tested with Proton 11 on game version 2.5.5 with keyboard, mouse and gamepad, also next to Royal Regalia |
 
 Works alongside KTC Display Options. There are two builds with the same features:
 
@@ -106,6 +106,31 @@ Works alongside KTC Display Options. There are two builds with the same features
 
 ```text
 "/full/path/to/Kingdom Two Crowns/run_bepinex.sh" %command%
+```
+
+## Installation on native Linux
+
+1. Back up your saves: `~/.config/unity3d/noio/KingdomTwoCrowns/Release`.
+2. Download [BepInEx 6 build 793, Unity Mono, Linux x64](https://builds.bepinex.dev/projects/bepinex_be) and extract it into the game folder, next to `KingdomTwoCrowns.x86`.
+3. In `run_bepinex.sh`, set `executable_name="KingdomTwoCrowns.x86"`, then run `chmod +x run_bepinex.sh`.
+4. Copy the `mono` build of `KtcTimeControl.dll` into `BepInEx/plugins`.
+5. In Steam, open Properties > Launch Options and enter `./run_bepinex.sh %command%`.
+
+On laptops with two graphics cards, the native version may use the integrated one. To use an NVIDIA card, enter this instead:
+
+```text
+__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia ./run_bepinex.sh %command%
+```
+
+## Installation on Linux with Proton
+
+1. Back up your saves: `steamapps/compatdata/701160/pfx/drive_c/users/steamuser/AppData/LocalLow/noio/KingdomTwoCrowns/Release`, in your Steam library.
+2. In Steam, open Properties > Compatibility and choose a Proton version. Steam downloads the Windows version of the game.
+3. Follow the Windows steps below to install BepInEx and the `il2cpp` build of `KtcTimeControl.dll`.
+4. In Steam, open Properties > Launch Options and enter the line below. Without it, no mod loads.
+
+```text
+WINEDLLOVERRIDES="winhttp=n,b" %command%
 ```
 
 ## Installation on Windows

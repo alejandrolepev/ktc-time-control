@@ -38,7 +38,7 @@ Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra j
 English, Spanish, French, German, Italian, Portuguese (Brazil), Russian, Japanese, Korean, Simplified Chinese and Traditional Chinese. Other languages fall back to English.
 
 [size=4][b]Compatibility[/b][/size]
-Tested on macOS (Apple Silicon, through Rosetta) with game version 2.5.4. Windows and Linux are not tested yet. Requires BepInEx 6 for Unity Mono.
+Tested on macOS (Apple Silicon, through Rosetta) with game version 2.5.4, and on Windows with game version 2.5.5, using keyboard, mouse and gamepad. The Linux versions are not tested yet. Requires BepInEx 6: Unity Mono on macOS and native Linux, Unity IL2CPP on Windows and Proton. Works alongside KTC Display Options.
 
 [size=4][b]Installation on macOS[/b][/size]
 [list=1]
@@ -46,13 +46,22 @@ Tested on macOS (Apple Silicon, through Rosetta) with game version 2.5.4. Window
 [*]Install Rosetta if needed: softwareupdate --install-rosetta
 [*]Download BepInEx 6 build 793 (Unity Mono, macOS x64) from [url=https://builds.bepinex.dev/projects/bepinex_be]builds.bepinex.dev[/url] and extract it next to KingdomTwoCrowns.app
 [*]In run_bepinex.sh, set executable_name="KingdomTwoCrowns.app" and archpreference="x86_64", then run: chmod +x run_bepinex.sh
-[*]Copy KtcTimeControl.dll into BepInEx/plugins
+[*]Copy the mono build of KtcTimeControl.dll into BepInEx/plugins
 [*]In Steam, open Properties > Launch Options and enter: "/full/path/to/Kingdom Two Crowns/run_bepinex.sh" %command%
+[/list]
+[size=4][b]Installation on Windows[/b][/size]
+The official BepInEx builds 793 and 794 cannot read the current game version, so no mod loads with them. Until a newer official build works, use the unofficial version patched for this game by abevol, the author of Royal Regalia. If Royal Regalia already installed BepInEx, skip steps 2 and 3.
+[list=1]
+[*]Back up your saves: %USERPROFILE%\AppData\LocalLow\noio\KingdomTwoCrowns\Release
+[*]Download BepInEx 6 build 793 KTC Fix (Windows x64) from [url=https://github.com/abevol/KTC-ModDevLibs/releases/tag/bepinex-be.793-ktc.1]GitHub[/url]
+[*]If another BepInEx is installed, delete BepInEx/core and BepInEx/interop. Then extract the file next to KingdomTwoCrowns.exe
+[*]Copy the il2cpp build of KtcTimeControl.dll into BepInEx/plugins
+[*]Start the game from Steam. The first start takes longer while BepInEx prepares its files
 [/list]
 To uninstall, delete BepInEx/plugins/KtcTimeControl.dll.
 
 [size=4][b]Settings[/b][/size]
-Start the game once, then edit BepInEx/config/alejandrolepev.ktctimecontrol.cfg to change keys, top speed, step, hold delay or bar design.
+Start the game once, then edit BepInEx/config/onaaj.ktctimecontrol.cfg to change keys, top speed, step, hold delay or bar design.
 
 [size=4][b]Known limitations[/b][/size]
 [list]

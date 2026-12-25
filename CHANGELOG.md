@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+- Added a build for the Windows version of the game, with the same controls and designs.
+- Renamed the plugin identifier to `onaaj.ktctimecontrol`. The settings file is now `onaaj.ktctimecontrol.cfg`; to keep earlier settings, rename the old file.
+- Added the MIT license.
+
 ## 0.7.0
 - The bar is now a scroll made of a different material for each campaign, always the same size.
 - Each scroll changes with speed: vines and gold, Japanese proverbs about time, blood, a storm with Thor's hammer flying across, constellations, or a sandstorm.

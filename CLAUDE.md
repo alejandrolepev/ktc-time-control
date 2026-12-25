@@ -56,48 +56,48 @@ Do not change them without asking.
 
 | File | Purpose |
 |---|---|
-| `src/Plugin.cs` | Settings, controls, time scale and mouse |
+| `src/Plugin.cs` | Entry point for each backend |
+| `src/SpeedController.cs` | Settings, controls, time scale and mouse |
+| `src/Painter.cs` | Draws images and shapes, and uploads pixels, for each backend |
+| `src/ManagedMath.cs` | `Mathf` and `Color` without native calls, only for IL2CPP |
 | `src/SpeedBar.cs` | Draws the bar with IMGUI |
 | `src/Parchment.cs` | Scroll textures and effects for each campaign |
 | `src/AnimatedEmblem.cs` | Animated emblem of each campaign |
 | `src/Theme.cs` | Colors and shapes of each campaign |
 | `src/BarLanguage.cs` | Texts and fonts for the 11 languages |
 
+Build commands are in `README.md`. `Backend=Mono` is the default and `Backend=IL2CPP` defines the `IL2CPP` symbol. Copy each DLL to `dist/mono` or `dist/il2cpp`.
+
 ## Findings
 
-- Checked with game version 2.5.4, Steam build 27502081, Unity 6000.3.8f1.
+- Checked with game version 2.5.4, Steam build 27502081, Unity 6000.3.8f1. On Windows, the menu of that same build shows 2.5.5.
 - macOS and native Linux use Mono. Windows and Proton use IL2CPP and need a second DLL.
 - The official BepInEx builds 793 and 794 cannot read the current Windows version of the game. See the Windows installation steps and findings in the `ktc-display-options` repository, which already solved this and is the reference for the port.
 - The mod sets `Time.timeScale` and also raises `Time.maximumDeltaTime` so that high speeds are real, and restores it on exit.
 - On an M3 Pro without VSync at 12x, the still design took 12.7 ms per frame and the animated one 15.0 ms.
 
-### Trial build for Windows
-On 2026-12-25 a temporary copy of 0.7.0, with the plugin class changed to a plain `MonoBehaviour`, was compiled on a Mac against IL2CPP references. Only two errors appeared. More may show up once they are fixed, and nothing was run:
-- `src/Plugin.cs`, `ReadControls`: `foreach` does not work on `ReInput.controllers.Joysticks`. Use an index or another way to list the gamepads.
-- `src/SpeedBar.cs`, `FindFont`: `System.Array.Find` does not accept the array returned by `Resources.FindObjectsOfTypeAll<Font>()`. Use a loop.
-
-### Porting plan
-1. Follow `ktc-display-options`: one project with `Backend=Mono` or `Backend=IL2CPP`, a small `Plugin.cs` for each backend, and the shared logic in a plain class. On IL2CPP, `BasePlugin.Load` adds a registered `MonoBehaviour` that forwards `Update`, `LateUpdate`, `OnGUI` and `OnDestroy`.
-2. Fix the two errors above without changing the Mono behavior.
-3. Measure the cost of `Texture2D.SetPixels` in `AnimatedEmblem` and `Parchment`. On IL2CPP the managed array may be copied on every call.
-4. Check `GetTemplate<IGamepadTemplate>()` with a real gamepad, since interfaces and generic methods can behave differently on IL2CPP.
+### Windows (IL2CPP)
+- `GUI.DrawTexture`, `GUI.DrawTextureWithTexCoords` and `Graphics.DrawTexture` were stripped from the game and throw "Method unstripping failed". `Painter` draws the same shapes with `GL` and `GUI.blendMaterial`. `ScreenCapture.CaptureScreenshot` also fails.
+- Every use of `Mathf`, `new Color`, color operators or `Rect` properties is a native call. With Unity's versions, drawing at 12x took 7.3 ms per frame with peaks of 42 ms. With `ManagedMath` and a reused pixel buffer it takes 0.7 ms. Keep per-pixel code free of Unity calls.
+- Arrays returned by Unity work with `foreach` but not with `System.Array.Find`. Read `ReInput.controllers.Joysticks` by index.
+- `GetTemplate<IGamepadTemplate>()` runs without errors on the keyboard controller, where it returns null, and works with a real gamepad.
+- FPS on 2026-12-25 at 1920x1080 in a window with VSync, Royal Regalia 3.18.0 and KTC Display Options 0.2.1, in Dead Lands, 4 seconds each: 215 at 1x, 131 at 12x animated and 125 still, 83 at 24x animated and 96 still.
+- Tests ran in a separate copy of the game with its own save folder, made by changing the company name in `globalgamemanagers` and `app.info`, plus a `steam_appid.txt`.
 
 ## Status
 
-Last update: 2026-12-25. Version 0.7.0.
+Last update: 2026-12-25. Version 0.8.0, which adds the IL2CPP build, the identifier `onaaj.ktctimecontrol` and the MIT license. After the identifier change, loading and the gamepad were checked on Windows. The Mono DLL has not been compiled since the shared code changed.
 
 | System | Compiled | Tested in the game |
 |---|---|---|
-| macOS | Yes | Yes, by the user in the real game and with automated checks in the six campaigns and 11 languages |
-| Windows | No | No |
+| macOS | 0.7.0 only | 0.7.0, by the user in the real game and with automated checks in the six campaigns and 11 languages |
+| Windows | Yes | 0.8.0 in a separate copy, with simulated input: keyboard, hold, 24x jump, mouse, slow motion, menu, the six designs in their four stages (selected in the settings, in a Dead Lands campaign), 11 languages, alone and next to KTC Display Options and Royal Regalia. Gamepad by the user in the real game. Online games not tested |
 | Linux, native | No | No. It should use the Mono DLL |
-| Linux, Proton | No | No |
+| Linux, Proton | Same DLL as Windows | No |
 
 ## Next steps
 
-1. **Windows:** port the mod as described above, as version 0.8.0.
-2. **Windows:** check that it loads next to KTC Display Options, and test keyboard, hold, gamepad, mouse, the 24x jump, pause and slow motion, returning to 1x in menus, the designs, all languages, and FPS at 1x, 12x and 24x with the still and animated designs.
-3. **Ask the user before changing it:** KTC Display Options now uses the identifier `onaaj.ktcdisplayoptions` and the MIT license. This mod still uses `alejandrolepev.ktctimecontrol` and has no license. Changing the identifier renames the settings file, so do it before the first release.
-4. **macOS:** rebuild and repeat the checks after the port, since shared code will change.
-5. **Linux:** test both mods with the native version, then with Proton.
-6. Update `README.md` and `nexus/`, and prepare 1.0.0.
+1. **Windows:** check that the mod turns off in online games.
+2. **macOS:** compile the Mono build of 0.8.0 and repeat the checks, since shared code changed. The settings file has a new name: rename the old `.cfg` to keep its values.
+3. **Linux:** test both mods with the native version, then with Proton.
+4. Update `README.md` and `nexus/`, and prepare 1.0.0.

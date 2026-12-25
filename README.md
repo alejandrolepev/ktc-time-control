@@ -84,10 +84,16 @@ English, Spanish, French, German, Italian, Portuguese (Brazil), Russian, Japanes
 | System | Status |
 |---|---|
 | macOS (Apple Silicon, through Rosetta) | Tested on game version 2.5.4 |
-| Windows | Not tested yet |
-| Linux | Not tested yet |
+| Windows | Tested on game version 2.5.5 with keyboard, mouse and gamepad |
+| Linux, native version | Uses the `mono` build, not tested yet |
+| Linux, Proton | Uses the Windows files, not tested yet |
 
-This build is for the Mono version of the game. If the game folder contains `GameAssembly.dll` or `GameAssembly.so`, that copy uses IL2CPP and this build will not work.
+Works alongside KTC Display Options. There are two builds with the same features:
+
+| Build | Use it on |
+|---|---|
+| `mono` | macOS and native Linux |
+| `il2cpp` | Windows and Proton. The game folder contains `GameAssembly.dll` |
 
 ## Installation on macOS
 
@@ -95,18 +101,30 @@ This build is for the Mono version of the game. If the game folder contains `Gam
 2. Install Rosetta if needed: `softwareupdate --install-rosetta`.
 3. Download [BepInEx 6 build 793, Unity Mono, macOS x64](https://builds.bepinex.dev/projects/bepinex_be) and extract it into the game folder, next to `KingdomTwoCrowns.app`.
 4. In `run_bepinex.sh`, set `executable_name="KingdomTwoCrowns.app"` and `archpreference="x86_64"`, then run `chmod +x run_bepinex.sh`.
-5. Copy `KtcTimeControl.dll` into `BepInEx/plugins`.
+5. Copy the `mono` build of `KtcTimeControl.dll` into `BepInEx/plugins`.
 6. In Steam, open Properties > Launch Options and enter the full path to the script, in quotes, followed by `%command%`:
 
 ```text
 "/full/path/to/Kingdom Two Crowns/run_bepinex.sh" %command%
 ```
 
-To uninstall, delete `BepInEx/plugins/KtcTimeControl.dll`.
+## Installation on Windows
+
+The official BepInEx builds 793 and 794 cannot read the current game version, so no mod loads with them. Until a newer official build works, use the unofficial version patched for this game by abevol, the author of Royal Regalia. If Royal Regalia already installed BepInEx, skip steps 2 and 3.
+
+1. Back up your saves: `%USERPROFILE%\AppData\LocalLow\noio\KingdomTwoCrowns\Release`.
+2. Download [BepInEx 6 build 793 KTC Fix, Windows x64](https://github.com/abevol/KTC-ModDevLibs/releases/tag/bepinex-be.793-ktc.1).
+3. If another BepInEx is installed, delete `BepInEx/core` and `BepInEx/interop`. Then extract the file into the game folder, next to `KingdomTwoCrowns.exe`.
+4. Copy the `il2cpp` build of `KtcTimeControl.dll` into `BepInEx/plugins`.
+5. Start the game from Steam. The first start takes longer while BepInEx prepares its files.
+
+## Uninstall
+
+Delete `BepInEx/plugins/KtcTimeControl.dll`.
 
 ## Settings
 
-Start the game once, then edit `BepInEx/config/alejandrolepev.ktctimecontrol.cfg`.
+Start the game once, then edit `BepInEx/config/onaaj.ktctimecontrol.cfg`.
 
 | Section | Setting | Default | Meaning |
 |---|---|---|---|
@@ -126,16 +144,23 @@ Requires the .NET SDK and a copy of the game with BepInEx 6 installed.
 
 ```sh
 dotnet build src/KtcTimeControl.csproj -c Release -p:GameDir="/path/to/Kingdom Two Crowns"
+dotnet build src/KtcTimeControl.csproj -c Release -p:Backend=IL2CPP -p:GameDir="/path/to/Kingdom Two Crowns"
 ```
+
+The IL2CPP build needs the `BepInEx/interop` folder, which BepInEx creates the first time the game starts.
 
 On macOS, `GameDir` defaults to the standard Steam folder.
 
 ## Known limitations
 
 - The game is less smooth at 12x and above. On an M3 Pro with a 60 Hz display it ran between 26 and 59 fps, depending on what was happening in the game.
-- The animated design adds about 2 ms per frame. Set `Animated` to false if you need the extra performance.
+- The animated design adds about 2 ms per frame on that Mac and about 0.2 ms on the Windows computer used for testing. Set `Animated` to false if you need the extra performance.
 - Everything speeds up, including enemies. Slow down before nightfall.
 
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)

@@ -1,24 +1,41 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
+    <Backend Condition="'$(Backend)' == ''">Mono</Backend>
     <AssemblyName>KtcTimeControl</AssemblyName>
     <RootNamespace>KtcTimeControl</RootNamespace>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <LangVersion>latest</LangVersion>
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <GameDir Condition="'$(GameDir)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Kingdom Two Crowns</GameDir>
-    <Managed>$(GameDir)/KingdomTwoCrowns.app/Contents/Resources/Data/Managed</Managed>
+    <CoreDir Condition="'$(CoreDir)' == ''">$(GameDir)/BepInEx/core</CoreDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Backend)' == 'Mono'">
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <ManagedDir Condition="'$(ManagedDir)' == '' And Exists('$(GameDir)/KingdomTwoCrowns.app')">$(GameDir)/KingdomTwoCrowns.app/Contents/Resources/Data/Managed</ManagedDir>
+    <ManagedDir Condition="'$(ManagedDir)' == ''">$(GameDir)/KingdomTwoCrowns_Data/Managed</ManagedDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Backend)' == 'IL2CPP'">
+    <TargetFramework>net6.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);IL2CPP</DefineConstants>
+    <ManagedDir Condition="'$(ManagedDir)' == ''">$(GameDir)/BepInEx/interop</ManagedDir>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="$(GameDir)/BepInEx/core/BepInEx.Core.dll" Private="false" />
-    <Reference Include="$(GameDir)/BepInEx/core/BepInEx.Unity.Mono.dll" Private="false" />
-    <Reference Include="$(Managed)/Assembly-CSharp.dll" Private="false" />
-    <Reference Include="$(Managed)/Rewired_Core.dll" Private="false" />
-    <Reference Include="$(Managed)/UnityEngine.dll" Private="false" />
-    <Reference Include="$(Managed)/UnityEngine.CoreModule.dll" Private="false" />
-    <Reference Include="$(Managed)/UnityEngine.IMGUIModule.dll" Private="false" />
-    <Reference Include="$(Managed)/UnityEngine.InputLegacyModule.dll" Private="false" />
-    <Reference Include="$(Managed)/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(CoreDir)/BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Rewired_Core.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Backend)' == 'Mono'">
+    <Reference Include="$(CoreDir)/BepInEx.Unity.Mono.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Backend)' == 'IL2CPP'">
+    <Reference Include="$(CoreDir)/BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(CoreDir)/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Il2Cppmscorlib.dll" Private="false" />
   </ItemGroup>
 </Project>

@@ -139,10 +139,7 @@ namespace KtcTimeControl
             float stripWidth = Mathf.Round(track.width);
             float repeats = stripWidth / tile;
             Rect strip = new Rect(Mathf.Round(track.x), Mathf.Round(panel.y + 77f * scale), stripWidth, patternHeight);
-            Color previous = GUI.color;
-            GUI.color = WithAlpha(theme.Ink, 0.5f * alpha);
-            GUI.DrawTextureWithTexCoords(strip, pattern, new Rect(-_distance * 0.25f * scale / tile, 0f, repeats, 1f));
-            GUI.color = previous;
+            Painter.DrawTiled(strip, pattern, new Rect(-_distance * 0.25f * scale / tile, 0f, repeats, 1f), WithAlpha(theme.Ink, 0.5f * alpha));
         }
 
         public static int Stage(float applied, float minimum, float maximum)
@@ -239,7 +236,14 @@ namespace KtcTimeControl
         {
             if (!_fonts.TryGetValue(name, out Font font))
             {
-                font = System.Array.Find(Resources.FindObjectsOfTypeAll<Font>(), candidate => candidate.name == name && candidate.dynamic);
+                foreach (Font candidate in Resources.FindObjectsOfTypeAll<Font>())
+                {
+                    if (candidate.name == name && candidate.dynamic)
+                    {
+                        font = candidate;
+                        break;
+                    }
+                }
                 _fonts[name] = font;
             }
             return font;
@@ -259,12 +263,12 @@ namespace KtcTimeControl
 
         private static void DrawShape(Rect area, Color color, float radius, float alpha, float edge = 0f)
         {
-            GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, WithAlpha(color, color.a * alpha), edge, radius);
+            Painter.Draw(area, Texture2D.whiteTexture, WithAlpha(color, color.a * alpha), radius, edge);
         }
 
         private static void DrawImage(Rect area, Texture2D texture, Color color, float alpha, float radius = 0f)
         {
-            GUI.DrawTexture(area, texture, ScaleMode.StretchToFill, true, 0f, WithAlpha(color, color.a * alpha), 0f, radius);
+            Painter.Draw(area, texture, WithAlpha(color, color.a * alpha), radius);
         }
 
         private Texture2D Emblem(Theme theme)

@@ -28,8 +28,7 @@ namespace KtcTimeControl
             {
                 _texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             }
-            _texture.SetPixels(_pixels);
-            _texture.Apply();
+            Painter.Upload(_texture, _pixels);
             return _texture;
         }
 

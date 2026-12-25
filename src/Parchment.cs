@@ -79,8 +79,7 @@ namespace KtcTimeControl
             }
 
             _effects ??= NewTexture();
-            _effects.SetPixels(_pixels);
-            _effects.Apply();
+            Painter.Upload(_effects, _pixels);
             return _effects;
         }
 
@@ -148,8 +147,7 @@ namespace KtcTimeControl
             Roller(sheet, mask, theme, Width - RollerWidth);
 
             Texture2D texture = NewTexture();
-            texture.SetPixels(sheet);
-            texture.Apply();
+            Painter.Upload(texture, sheet);
             _masks[name] = mask;
             return texture;
         }

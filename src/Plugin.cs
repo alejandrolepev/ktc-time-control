@@ -1,288 +1,90 @@
 using BepInEx;
-using BepInEx.Configuration;
-using BepInEx.Unity.Mono;
-using Coatsink.Common;
-using Rewired;
 using UnityEngine;
+#if IL2CPP
+using BepInEx.Unity.IL2CPP;
+#else
+using BepInEx.Unity.Mono;
+#endif
 
 namespace KtcTimeControl
 {
-    [BepInPlugin("alejandrolepev.ktctimecontrol", "KTC Time Control", "0.7.0")]
-    public class Plugin : BaseUnityPlugin
+#if IL2CPP
+    [BepInPlugin(Id, Name, Version)]
+    public class Plugin : BasePlugin
     {
-        private const float Minimum = 1f;
-        private const float Turbo = 24f;
-        private const float VisibleSeconds = 2.5f;
-        private const float FadeSeconds = 0.18f;
-        private const float StickPressThreshold = 0.6f;
-        private const float StickReleaseThreshold = 0.35f;
-        private const float BrakeFactor = 4f;
-        private const float MaximumSecondsPerFrame = 0.05f;
+        public const string Id = "onaaj.ktctimecontrol";
+        public const string Name = "KTC Time Control";
+        public const string Version = "0.8.0";
 
-        private ConfigEntry<KeyCode> _fasterKey;
-        private ConfigEntry<KeyCode> _slowerKey;
-        private ConfigEntry<KeyCode> _toggleKey;
-        private ConfigEntry<bool> _gamepad;
-        private ConfigEntry<float> _maximum;
-        private ConfigEntry<float> _step;
-        private ConfigEntry<float> _ramp;
+        internal static SpeedController Controller { get; private set; }
 
-        private ConfigEntry<float> _holdDelay;
-        private ConfigEntry<float> _stepsPerSecond;
-        private ConfigEntry<ThemeName> _themeSetting;
-        private ConfigEntry<bool> _animatedSetting;
-        private readonly SpeedBar _bar = new SpeedBar();
-
-        private float _applied = Minimum;
-        private float _originalMaximumDelta;
-        private float _lastChosen;
-        private float _heldDirection;
-        private float _nextStep;
-        private float _alpha;
-        private bool _stickActive;
-        private float _visibleUntil;
-        private bool _dragging;
-
-        public float Target { get; private set; } = Minimum;
-
-        private void Awake()
+        public override void Load()
         {
-            _fasterKey = Config.Bind("Keys", "Faster", KeyCode.Period, "Raises the speed. Hold to keep raising it.");
-            _slowerKey = Config.Bind("Keys", "Slower", KeyCode.Comma, "Lowers the speed. Hold to keep lowering it.");
-            _toggleKey = Config.Bind("Keys", "Toggle", KeyCode.T, "Switches between 1x and the last chosen speed.");
-            _gamepad = Config.Bind("Gamepad", "Enabled", true, "Right stick up or down changes the speed; pressing it switches.");
-            _maximum = Config.Bind("Speed", "MaximumSpeed", 12f, new ConfigDescription("Top speed before the 24x jump. At 12x a day lasts 20 seconds; at 24x, 10 seconds and less smooth.", new AcceptableValueRange<float>(1.5f, 24f)));
-            _step = Config.Bind("Speed", "Step", 1f, new ConfigDescription("Change per press.", new AcceptableValueRange<float>(0.1f, 5f)));
-            _ramp = Config.Bind("Speed", "Ramp", 5f, new ConfigDescription("How much the speed rises per second until it reaches the chosen one; slowing down is 4 times faster.", new AcceptableValueRange<float>(0.5f, 20f)));
-            _holdDelay = Config.Bind("Hold", "Delay", 0.6f, new ConfigDescription("Seconds to hold a key or the stick before the speed keeps changing.", new AcceptableValueRange<float>(0.2f, 2f)));
-            _stepsPerSecond = Config.Bind("Hold", "StepsPerSecond", 3f, new ConfigDescription("Steps applied per second while holding.", new AcceptableValueRange<float>(0.5f, 15f)));
-            _themeSetting = Config.Bind("Design", "Theme", ThemeName.Automatic, "Automatic uses the design of the current campaign; the others fix one.");
-            _animatedSetting = Config.Bind("Design", "Animated", true, "The design moves and changes as time speeds up. Set to false for a still design.");
-            _lastChosen = _maximum.Value;
-            _originalMaximumDelta = Time.maximumDeltaTime;
-            Logger.LogInfo("Ready.");
+            Controller = new SpeedController(Config, Log);
+            AddComponent<Runner>();
         }
+    }
 
-        public void SetTarget(float value)
+    public class Runner : MonoBehaviour
+    {
+        public Runner(System.IntPtr pointer) : base(pointer)
         {
-            Target = Mathf.Clamp(value, Minimum, _maximum.Value);
-            if (Target > Minimum)
-            {
-                _lastChosen = Target;
-            }
-            _visibleUntil = Time.unscaledTime + VisibleSeconds;
-        }
-
-        public void Press(float sign)
-        {
-            float maximum = _maximum.Value;
-            if (sign > 0f && Target >= maximum && maximum < Turbo)
-            {
-                Target = Turbo;
-                _visibleUntil = Time.unscaledTime + VisibleSeconds;
-            }
-            else if (sign < 0f && Target > maximum)
-            {
-                SetTarget(maximum);
-            }
-            else
-            {
-                SetTarget(Target + sign * _step.Value);
-            }
-        }
-
-        public void Hold(float sign)
-        {
-            if (sign > 0f && Target >= _maximum.Value)
-            {
-                return;
-            }
-            SetTarget(Target + sign * _step.Value);
-        }
-
-        public void Advance(float direction, float delta)
-        {
-            if (Mathf.Approximately(direction, 0f))
-            {
-                _heldDirection = 0f;
-                return;
-            }
-
-            float sign = Mathf.Sign(direction);
-            if (sign != _heldDirection)
-            {
-                _heldDirection = sign;
-                _nextStep = _holdDelay.Value;
-                Press(sign);
-                Logger.LogInfo($"Chosen speed: {Target:0.0}x (current {Time.timeScale:0.0}x)");
-                return;
-            }
-
-            _visibleUntil = Time.unscaledTime + VisibleSeconds;
-            _nextStep -= delta;
-            while (_nextStep <= 0f)
-            {
-                Hold(sign);
-                _nextStep += 1f / _stepsPerSecond.Value;
-            }
-        }
-
-        private static Game CurrentGame()
-        {
-            Managers managers = SingletonMonoBehaviour<Managers>.Inst;
-            return managers != null ? managers.game : null;
-        }
-
-        private static bool IsAvailable()
-        {
-            Game game = CurrentGame();
-            return game != null && game.state == Game.State.Playing && !NetworkBigBoss.IsOnline;
         }
 
         private void Update()
         {
-            if (IsAvailable() && Time.timeScale > 0f)
-            {
-                ReadControls();
-            }
-            _alpha = Mathf.MoveTowards(_alpha, ShouldShow() ? 1f : 0f, Time.unscaledDeltaTime / FadeSeconds);
-        }
-
-        private void ReadControls()
-        {
-            float direction = 0f;
-            bool toggle = Input.GetKeyDown(_toggleKey.Value);
-            if (Input.GetKey(_fasterKey.Value)) direction += 1f;
-            if (Input.GetKey(_slowerKey.Value)) direction -= 1f;
-
-            if (_gamepad.Value && ReInput.isReady)
-            {
-                float axis = 0f;
-                foreach (Joystick joystick in ReInput.controllers.Joysticks)
-                {
-                    IGamepadTemplate template = joystick.GetTemplate<IGamepadTemplate>();
-                    if (template == null) continue;
-                    float value = template.rightStick.vertical.value;
-                    if (Mathf.Abs(value) > Mathf.Abs(axis)) axis = value;
-                    toggle |= template.rightStick.press.justPressed;
-                }
-                _stickActive = Mathf.Abs(axis) > (_stickActive ? StickReleaseThreshold : StickPressThreshold);
-                if (_stickActive) direction += Mathf.Sign(axis);
-            }
-
-            if (toggle)
-            {
-                SetTarget(Target > Minimum ? Minimum : _lastChosen);
-                Logger.LogInfo($"Chosen speed: {Target:0.0}x (current {Time.timeScale:0.0}x)");
-                return;
-            }
-
-            Advance(direction, Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+            Plugin.Controller.Update();
         }
 
         private void LateUpdate()
         {
-            float current = Time.timeScale;
-            bool isOurs = Mathf.Approximately(current, _applied);
-
-            if (!IsAvailable())
-            {
-                if (current > Minimum)
-                {
-                    Time.timeScale = Minimum;
-                }
-                _applied = Minimum;
-                AdjustMaximumDelta();
-                if (NetworkBigBoss.IsOnline)
-                {
-                    Target = Minimum;
-                }
-                return;
-            }
-
-            if (!isOurs && current < Minimum)
-            {
-                return;
-            }
-
-            float delta = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            float rate = Target < _applied ? _ramp.Value * BrakeFactor : _ramp.Value;
-            _applied = Mathf.MoveTowards(_applied, Target, rate * delta);
-            if (!Mathf.Approximately(current, _applied))
-            {
-                Time.timeScale = _applied;
-            }
-            AdjustMaximumDelta();
-        }
-
-        private void AdjustMaximumDelta()
-        {
-            float needed = Mathf.Max(_originalMaximumDelta, _applied * MaximumSecondsPerFrame);
-            if (!Mathf.Approximately(Time.maximumDeltaTime, needed))
-            {
-                Time.maximumDeltaTime = needed;
-            }
-        }
-
-        private void OnDestroy()
-        {
-            if (_applied > Minimum && Mathf.Approximately(Time.timeScale, _applied))
-            {
-                Time.timeScale = Minimum;
-            }
-            Time.maximumDeltaTime = _originalMaximumDelta;
-            _bar.Release();
-        }
-
-        private bool ShouldShow()
-        {
-            return IsAvailable() && (Target > Minimum || _applied > Minimum || _dragging || Time.unscaledTime < _visibleUntil);
-        }
-
-        private ThemeName CurrentTheme()
-        {
-            if (_themeSetting.Value != ThemeName.Automatic)
-            {
-                return _themeSetting.Value;
-            }
-            BiomeHolder biomes = BiomeHolder.Inst;
-            return biomes != null ? (ThemeName)biomes.BiomeIndex : ThemeName.Base;
+            Plugin.Controller.LateUpdate();
         }
 
         private void OnGUI()
         {
-            if (_alpha <= 0f || !IsAvailable())
-            {
-                _dragging = false;
-                return;
-            }
-
-            ReadMouse(SpeedBar.Track(), _maximum.Value - Minimum);
-            if (Event.current.type == EventType.Repaint)
-            {
-                _bar.Draw(CurrentTheme(), BarLanguage.Get(Language.current.languageCode), _animatedSetting.Value, Target, _applied, Minimum, _maximum.Value, _step.Value, _alpha);
-            }
+            Plugin.Controller.OnGUI();
         }
 
-        private void ReadMouse(Rect barra, float range)
+        private void OnDestroy()
         {
-            Event currentEvent = Event.current;
-            Rect area = new Rect(barra.x - 10f, barra.y - 10f, barra.width + 20f, barra.height + 20f);
-            if (currentEvent.type == EventType.MouseDown && currentEvent.button == 0 && area.Contains(currentEvent.mousePosition))
-            {
-                _dragging = true;
-            }
-            else if (currentEvent.rawType == EventType.MouseUp)
-            {
-                _dragging = false;
-            }
-
-            if (_dragging && (currentEvent.type == EventType.MouseDown || currentEvent.type == EventType.MouseDrag))
-            {
-                float value = Minimum + range * Mathf.Clamp01((currentEvent.mousePosition.x - barra.x) / barra.width);
-                SetTarget(Minimum + Mathf.Round((value - Minimum) / _step.Value) * _step.Value);
-                currentEvent.Use();
-            }
+            Plugin.Controller.Release();
         }
     }
+#else
+    [BepInPlugin(Id, Name, Version)]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string Id = "onaaj.ktctimecontrol";
+        public const string Name = "KTC Time Control";
+        public const string Version = "0.8.0";
+
+        private SpeedController _controller;
+
+        private void Awake()
+        {
+            _controller = new SpeedController(Config, Logger);
+        }
+
+        private void Update()
+        {
+            _controller.Update();
+        }
+
+        private void LateUpdate()
+        {
+            _controller.LateUpdate();
+        }
+
+        private void OnGUI()
+        {
+            _controller.OnGUI();
+        }
+
+        private void OnDestroy()
+        {
+            _controller.Release();
+        }
+    }
+#endif
 }

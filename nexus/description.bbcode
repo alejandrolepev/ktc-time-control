@@ -1,14 +1,25 @@
 [size=5][b]KTC Time Control[/b][/size]
-Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra jump to 24x. A small bar shows the current speed and how long a day takes, with a different design for each campaign.
+Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra jump to 24x. A small scroll shows the current speed and how long a day takes, with a different design for each campaign.
 
 [size=4][b]Features[/b][/size]
 [list]
 [*]Change speed one step at a time, or hold to keep changing after a short pause
 [*]Keyboard, gamepad and mouse controls
-[*]Seven bar designs, picked automatically: Europe, Shogun, Dead Lands, Norse Lands, Call of Olympus, Pharaoh Lands and Eighties
+[*]Six scrolls of the same size, picked automatically: Europe, Shogun, Dead Lands, Norse Lands, Call of Olympus and Pharaoh Lands
+[*]Each scroll changes as time speeds up. A setting keeps it still
 [*]Follows the language selected in the game
 [*]Respects the game's own pause and slow motion
 [*]Turned off in online games
+[/list]
+
+[size=4][b]Designs[/b][/size]
+[list]
+[*][b]Base game (Europe):[/b] a medieval manuscript where vines grow with flowers and gold
+[*][b]Shogun:[/b] washi paper filled with Japanese proverbs about time, with falling sakura petals
+[*][b]Dead Lands:[/b] torn parchment that becomes soaked in blood
+[*][b]Norse Lands:[/b] stitched leather under a storm, with an electrified longship and Thor's hammer flying across
+[*][b]Call of Olympus:[/b] midnight blue vellum where golden constellations are drawn
+[*][b]Pharaoh Lands:[/b] papyrus covered by rising dunes and a sandstorm
 [/list]
 
 [size=4][b]Controls[/b][/size]
@@ -27,7 +38,7 @@ Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra j
 English, Spanish, French, German, Italian, Portuguese (Brazil), Russian, Japanese, Korean, Simplified Chinese and Traditional Chinese. Other languages fall back to English.
 
 [size=4][b]Compatibility[/b][/size]
-Tested on macOS (Apple Silicon, through Rosetta) with game version 2.5.4. Windows and Linux are not tested yet. Requires BepInEx 6 for Unity Mono.
+Tested on macOS (Apple Silicon, through Rosetta) with game version 2.5.4, and on Windows with game version 2.5.5, using keyboard, mouse and gamepad. On Linux, tested with game version 2.5.5 using keyboard, mouse and gamepad, both with Proton 11 (also next to Royal Regalia) and in the native version. Starting the native version through Steam is not tested yet. Requires BepInEx 6: Unity Mono on macOS and native Linux, Unity IL2CPP on Windows and Proton. Works alongside KTC Display Options.
 
 [size=4][b]Installation on macOS[/b][/size]
 [list=1]
@@ -35,16 +46,43 @@ Tested on macOS (Apple Silicon, through Rosetta) with game version 2.5.4. Window
 [*]Install Rosetta if needed: softwareupdate --install-rosetta
 [*]Download BepInEx 6 build 793 (Unity Mono, macOS x64) from [url=https://builds.bepinex.dev/projects/bepinex_be]builds.bepinex.dev[/url] and extract it next to KingdomTwoCrowns.app
 [*]In run_bepinex.sh, set executable_name="KingdomTwoCrowns.app" and archpreference="x86_64", then run: chmod +x run_bepinex.sh
-[*]Copy TiempoRapido.dll into BepInEx/plugins
+[*]Copy the mono build of KtcTimeControl.dll into BepInEx/plugins
 [*]In Steam, open Properties > Launch Options and enter: "/full/path/to/Kingdom Two Crowns/run_bepinex.sh" %command%
 [/list]
-To uninstall, delete BepInEx/plugins/TiempoRapido.dll.
+[size=4][b]Installation on native Linux[/b][/size]
+[list=1]
+[*]Back up your saves: ~/.config/unity3d/noio/KingdomTwoCrowns/Release
+[*]Download BepInEx 6 build 793 (Unity Mono, Linux x64) from [url=https://builds.bepinex.dev/projects/bepinex_be]builds.bepinex.dev[/url] and extract it next to KingdomTwoCrowns.x86
+[*]In run_bepinex.sh, set executable_name="KingdomTwoCrowns.x86", then run: chmod +x run_bepinex.sh
+[*]Copy the mono build of KtcTimeControl.dll into BepInEx/plugins
+[*]In Steam, open Properties > Launch Options and enter: ./run_bepinex.sh %command%
+[/list]
+On laptops with two graphics cards, the native version may use the integrated one. To use an NVIDIA card, enter: __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia ./run_bepinex.sh %command%
+
+[size=4][b]Installation on Linux with Proton[/b][/size]
+[list=1]
+[*]Back up your saves: steamapps/compatdata/701160/pfx/drive_c/users/steamuser/AppData/LocalLow/noio/KingdomTwoCrowns/Release, in your Steam library
+[*]In Steam, open Properties > Compatibility and choose a Proton version. Steam downloads the Windows version of the game
+[*]Follow the Windows steps below to install BepInEx and the il2cpp build of KtcTimeControl.dll
+[*]In Steam, open Properties > Launch Options and enter: WINEDLLOVERRIDES="winhttp=n,b" %command%
+[/list]
+
+[size=4][b]Installation on Windows[/b][/size]
+The official BepInEx builds 793 and 794 cannot read the current game version, so no mod loads with them. Until a newer official build works, use the unofficial version patched for this game by abevol, the author of Royal Regalia. If Royal Regalia already installed BepInEx, skip steps 2 and 3.
+[list=1]
+[*]Back up your saves: %USERPROFILE%\AppData\LocalLow\noio\KingdomTwoCrowns\Release
+[*]Download BepInEx 6 build 793 KTC Fix (Windows x64) from [url=https://github.com/abevol/KTC-ModDevLibs/releases/tag/bepinex-be.793-ktc.1]GitHub[/url]
+[*]If another BepInEx is installed, delete BepInEx/core and BepInEx/interop. Then extract the file next to KingdomTwoCrowns.exe
+[*]Copy the il2cpp build of KtcTimeControl.dll into BepInEx/plugins
+[*]Start the game from Steam. The first start takes longer while BepInEx prepares its files
+[/list]
+To uninstall, delete BepInEx/plugins/KtcTimeControl.dll.
 
 [size=4][b]Settings[/b][/size]
-Start the game once, then edit BepInEx/config/alepev.tiemporapido.cfg to change keys, top speed, step, hold delay or bar design.
+Start the game once, then edit BepInEx/config/onaaj.ktctimecontrol.cfg to change keys, top speed, step, hold delay or bar design.
 
 [size=4][b]Known limitations[/b][/size]
 [list]
-[*]Above 12x the game is less smooth
+[*]The game is less smooth at 12x and above. Setting Animated to false helps a little
 [*]Everything speeds up, including enemies. Slow down before nightfall
 [/list]

@@ -144,10 +144,10 @@ namespace KtcTimeControl
             return managers != null ? managers.game : null;
         }
 
-        private static bool IsPlaying()
+        private static bool IsInState(Game.State state)
         {
             Game game = CurrentGame();
-            return game != null && game.state == Game.State.Playing;
+            return game != null && game.state == state;
         }
 
         private static bool IsGuest()
@@ -157,12 +157,12 @@ namespace KtcTimeControl
 
         private bool CanControl()
         {
-            return IsPlaying() && !IsGuest() && (!NetworkBigBoss.IsOnline || _online.Value);
+            return IsInState(Game.State.Playing) && !IsGuest() && (!NetworkBigBoss.IsOnline || _online.Value);
         }
 
         private bool CanShow()
         {
-            return CanControl() || (IsPlaying() && IsGuest());
+            return CanControl() || (IsGuest() && IsInState(Game.State.NetworkClientPlaying));
         }
 
         public void Update()

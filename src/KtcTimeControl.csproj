@@ -3,7 +3,7 @@
     <Backend Condition="'$(Backend)' == ''">Mono</Backend>
     <AssemblyName>KtcTimeControl</AssemblyName>
     <RootNamespace>KtcTimeControl</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <LangVersion>latest</LangVersion>
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>

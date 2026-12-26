@@ -16,6 +16,8 @@ namespace KtcTimeControl
         private const float StickReleaseThreshold = 0.35f;
         private const float BrakeFactor = 4f;
         private const float MaximumSecondsPerFrame = 0.05f;
+        private const float ShareInterval = 0.1f;
+        private const float ShareRepeat = 1f;
 
         private readonly ManualLogSource _log;
         private readonly ConfigEntry<KeyCode> _fasterKey;
@@ -30,6 +32,7 @@ namespace KtcTimeControl
         private readonly ConfigEntry<float> _stepsPerSecond;
         private readonly ConfigEntry<ThemeName> _themeSetting;
         private readonly ConfigEntry<bool> _animatedSetting;
+        private readonly ConfigEntry<bool> _online;
         private readonly SpeedBar _bar = new SpeedBar();
 
         private float _applied = Minimum;
@@ -41,6 +44,13 @@ namespace KtcTimeControl
         private bool _stickActive;
         private float _visibleUntil;
         private bool _dragging;
+        private bool _guestPresent;
+        private float _shared = Minimum;
+        private float _hostSpeed = Minimum;
+        private float _shownHostSpeed = Minimum;
+        private float _lastShare;
+        private OnlineRow _row;
+        private bool _rowFailed;
 
         public float Target { get; private set; } = Minimum;
 
@@ -52,6 +62,7 @@ namespace KtcTimeControl
             _toggleKey = config.Bind("Keys", "Toggle", KeyCode.T, "Switches between 1x and the last chosen speed.");
             _gamepad = config.Bind("Gamepad", "Enabled", true, "Right stick up or down changes the speed; pressing it switches.");
             _maximum = config.Bind("Speed", "MaximumSpeed", 12f, new ConfigDescription("Top speed before the 24x jump. At 12x a day lasts 20 seconds; at 24x, 10 seconds and less smooth.", new AcceptableValueRange<float>(1.5f, 24f)));
+            _online = config.Bind("Online", "Enabled", false, "Lets the host change the speed in online games. The game sends the speed to the guest.");
             _step = config.Bind("Speed", "Step", 1f, new ConfigDescription("Change per press.", new AcceptableValueRange<float>(0.1f, 5f)));
             _ramp = config.Bind("Speed", "Ramp", 5f, new ConfigDescription("How much the speed rises per second until it reaches the chosen one; slowing down is 4 times faster.", new AcceptableValueRange<float>(0.5f, 20f)));
             _holdDelay = config.Bind("Hold", "Delay", 0.6f, new ConfigDescription("Seconds to hold a key or the stick before the speed keeps changing.", new AcceptableValueRange<float>(0.2f, 2f)));
@@ -133,15 +144,30 @@ namespace KtcTimeControl
             return managers != null ? managers.game : null;
         }
 
-        private static bool IsAvailable()
+        private static bool IsPlaying()
         {
             Game game = CurrentGame();
-            return game != null && game.state == Game.State.Playing && !NetworkBigBoss.IsOnline;
+            return game != null && game.state == Game.State.Playing;
+        }
+
+        private static bool IsGuest()
+        {
+            return NetworkBigBoss.IsOnline && !NetworkBigBoss.HasWorldAuth;
+        }
+
+        private bool CanControl()
+        {
+            return IsPlaying() && !IsGuest() && (!NetworkBigBoss.IsOnline || _online.Value);
+        }
+
+        private bool CanShow()
+        {
+            return CanControl() || (IsPlaying() && IsGuest());
         }
 
         public void Update()
         {
-            if (IsAvailable() && Time.timeScale > 0f)
+            if (CanControl() && Time.timeScale > 0f)
             {
                 ReadControls();
             }
@@ -184,18 +210,113 @@ namespace KtcTimeControl
 
         public void LateUpdate()
         {
+            UpdateMenu();
+            if (IsGuest())
+            {
+                FollowHost();
+                return;
+            }
+            _hostSpeed = Minimum;
+            _shownHostSpeed = Minimum;
+
+            bool guestPresent = NetworkBigBoss.IsOnline && NetworkBigBoss.IsClientPresent;
+            if (guestPresent && !_guestPresent)
+            {
+                Reset();
+            }
+            _guestPresent = guestPresent;
+            ApplySpeed();
+            ShareSpeed();
+        }
+
+        private void UpdateMenu()
+        {
+            Menu menu = SingletonMonoBehaviour<Menu>.Inst;
+            if (menu == null || _rowFailed)
+            {
+                return;
+            }
+
+            if (_row == null || !_row.BelongsTo(menu))
+            {
+                try
+                {
+                    _row = new OnlineRow(menu, enabled => _online.Value = enabled);
+                }
+                catch (System.Exception error)
+                {
+                    _rowFailed = true;
+                    _log.LogError($"The online option could not be added to the menu. Use the settings file instead. {error}");
+                    return;
+                }
+            }
+
+            if (_row.IsVisible)
+            {
+                _row.Refresh(_online.Value);
+            }
+        }
+
+        private void Reset()
+        {
+            if (_applied > Minimum && Mathf.Approximately(Time.timeScale, _applied))
+            {
+                Time.timeScale = Minimum;
+            }
+            _applied = Minimum;
+            Target = Minimum;
+        }
+
+        private void FollowHost()
+        {
+            Reset();
+            _guestPresent = false;
+            _shared = Minimum;
+
+            float current = Time.timeScale;
+            if (current >= Minimum && !Mathf.Approximately(current, _hostSpeed))
+            {
+                _hostSpeed = current;
+                _visibleUntil = Time.unscaledTime + VisibleSeconds;
+            }
+            float delta = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            _shownHostSpeed = Mathf.MoveTowards(_shownHostSpeed, _hostSpeed, _ramp.Value * BrakeFactor * delta);
+            AdjustMaximumDelta(current);
+        }
+
+        private void ShareSpeed()
+        {
+            float current = Time.timeScale;
+            if (!_guestPresent || current < Minimum)
+            {
+                _shared = Minimum;
+                return;
+            }
+
+            float elapsed = Time.unscaledTime - _lastShare;
+            bool changed = !Mathf.Approximately(current, _shared);
+            if ((changed && elapsed >= ShareInterval) || (current > Minimum && elapsed >= ShareRepeat))
+            {
+                SingletonMonoBehaviour<Managers>.Inst.world.SendTimescale();
+                _shared = current;
+                _lastShare = Time.unscaledTime;
+            }
+        }
+
+        private void ApplySpeed()
+        {
             float current = Time.timeScale;
             bool isOurs = Mathf.Approximately(current, _applied);
 
-            if (!IsAvailable())
+            if (!CanControl())
             {
                 if (current > Minimum)
                 {
                     Time.timeScale = Minimum;
                 }
                 _applied = Minimum;
-                AdjustMaximumDelta();
-                if (NetworkBigBoss.IsOnline)
+                AdjustMaximumDelta(_applied);
+                if (NetworkBigBoss.IsOnline && !_online.Value)
                 {
                     Target = Minimum;
                 }
@@ -214,12 +335,12 @@ namespace KtcTimeControl
             {
                 Time.timeScale = _applied;
             }
-            AdjustMaximumDelta();
+            AdjustMaximumDelta(_applied);
         }
 
-        private void AdjustMaximumDelta()
+        private void AdjustMaximumDelta(float speed)
         {
-            float needed = Mathf.Max(_originalMaximumDelta, _applied * MaximumSecondsPerFrame);
+            float needed = Mathf.Max(_originalMaximumDelta, speed * MaximumSecondsPerFrame);
             if (!Mathf.Approximately(Time.maximumDeltaTime, needed))
             {
                 Time.maximumDeltaTime = needed;
@@ -238,7 +359,7 @@ namespace KtcTimeControl
 
         private bool ShouldShow()
         {
-            return IsAvailable() && (Target > Minimum || _applied > Minimum || _dragging || Time.unscaledTime < _visibleUntil);
+            return CanShow() && (Target > Minimum || _hostSpeed > Minimum || _applied > Minimum || _dragging || Time.unscaledTime < _visibleUntil);
         }
 
         private ThemeName CurrentTheme()
@@ -253,16 +374,24 @@ namespace KtcTimeControl
 
         public void OnGUI()
         {
-            if (_alpha <= 0f || !IsAvailable())
+            if (_alpha <= 0f || !CanShow())
             {
                 _dragging = false;
                 return;
             }
 
-            ReadMouse(SpeedBar.Track(), _maximum.Value - Minimum);
+            bool guest = IsGuest();
+            if (guest)
+            {
+                _dragging = false;
+            }
+            else
+            {
+                ReadMouse(SpeedBar.Track(), _maximum.Value - Minimum);
+            }
             if (Event.current.type == EventType.Repaint)
             {
-                _bar.Draw(CurrentTheme(), BarLanguage.Get(Language.current.languageCode), _animatedSetting.Value, Target, _applied, Minimum, _maximum.Value, _step.Value, _alpha);
+                _bar.Draw(CurrentTheme(), BarLanguage.Get(Language.current.languageCode), _animatedSetting.Value, guest ? _hostSpeed : Target, guest ? _shownHostSpeed : _applied, Minimum, _maximum.Value, _step.Value, _alpha);
             }
         }
 

@@ -12,7 +12,7 @@ Control the speed of time in Kingdom Two Crowns, from 1x to 12x, with an extra j
 - Each scroll and its emblem change as time speeds up.
 - The bar follows the language selected in the game.
 - Speed changes are gradual, and the game's own pause and slow motion are respected.
-- Turned off in online games.
+- Off in online games by default. "Online speed" in the game's options lets the host change the speed for both players. The guest does not need the mod; with it, they also see the bar but cannot change the speed. Tested with two players on game version 2.5.5, with the mod only on the host.
 
 | Speed | One in-game day |
 |---|---|

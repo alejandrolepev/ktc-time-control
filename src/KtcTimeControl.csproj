@@ -3,7 +3,7 @@
     <Backend Condition="'$(Backend)' == ''">Mono</Backend>
     <AssemblyName>KtcTimeControl</AssemblyName>
     <RootNamespace>KtcTimeControl</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <LangVersion>latest</LangVersion>
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -29,6 +29,9 @@
     <Reference Include="$(ManagedDir)/UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/UnityEngine.UIModule.dll" Private="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(Backend)' == 'Mono'">
     <Reference Include="$(CoreDir)/BepInEx.Unity.Mono.dll" Private="false" />

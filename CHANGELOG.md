@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+- Added "Online speed" to the game's options menu, off by default. It lets the host change the speed in online games, and the game sends that speed to the guest.
+- A guest with the mod now follows the speed of the host and sees it on the bar, without being able to change it.
+
 ## 1.0.0
 - First release.
 - Tested on Linux, with the native version of the game and with Proton 11.

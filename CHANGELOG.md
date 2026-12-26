@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+- First release.
+- Tested on Linux, with the native version of the game and with Proton 11.
+- Added installation steps for native Linux and Proton.
+
 ## 0.8.0
 - Added a build for the Windows version of the game, with the same controls and designs.
 - Renamed the plugin identifier to `onaaj.ktctimecontrol`. The settings file is now `onaaj.ktctimecontrol.cfg`; to keep earlier settings, rename the old file.

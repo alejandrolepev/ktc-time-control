@@ -95,6 +95,8 @@ Works alongside KTC Display Options. There are two builds with the same features
 | `mono` | macOS and native Linux |
 | `il2cpp` | Windows and Proton. The game folder contains `GameAssembly.dll` |
 
+Each release package contains the right build for the system in its name. Extract it into the game folder instead of copying the DLL.
+
 ## Installation on macOS
 
 1. Back up your saves: `~/Library/Application Support/nl.noio.kingdom-two-crowns`.

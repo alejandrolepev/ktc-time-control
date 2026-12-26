@@ -14,7 +14,7 @@ namespace KtcTimeControl
     {
         public const string Id = "onaaj.ktctimecontrol";
         public const string Name = "KTC Time Control";
-        public const string Version = "0.8.0";
+        public const string Version = "1.0.0";
 
         internal static SpeedController Controller { get; private set; }
 
@@ -57,7 +57,7 @@ namespace KtcTimeControl
     {
         public const string Id = "onaaj.ktctimecontrol";
         public const string Name = "KTC Time Control";
-        public const string Version = "0.8.0";
+        public const string Version = "1.0.0";
 
         private SpeedController _controller;
 
